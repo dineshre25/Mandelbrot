@@ -15,15 +15,18 @@
 #include "yuvDisplay.h"
 #include "mandelbrot.h"
 
-#define MAX_ITER 75
-#define NB_THREADS 4
+//#define MAX_ITER 75 -- defined on mandelbrot.h
+#define NB_THREADS 8
 
 int stopThreads = 0;
 
 int main(int argc, char *argv[])
 {
     //set the number of threads used on OpemMP
-    //omp_set_num_threads(NB_THREADS);
+    omp_set_num_threads(NB_THREADS);
+
+    //initalize YUV values
+    initMandelbrotLUT(MAX_ITER);
 
     // Initialize display
     yuvDisplayInit(0, DISPLAY_W, DISPLAY_H);

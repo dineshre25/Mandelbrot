@@ -9,6 +9,9 @@
 #define MANDELBROT_H
 #include <complex.h>
 
+#define MAX_ITER 75
+
+
 /**
  * @brief Computes the number of iterations for a given complex number c in the Mandelbrot set.
  *
@@ -23,6 +26,14 @@
  */
 __attribute__((no_instrument_function))
 unsigned int mandelbrot(complex double c, unsigned int max_iter);
+
+/**
+ * @brief
+ */
+void initMandelbrotLUT(unsigned int max_iter);
+
+
+
 
 /**
  * @brief Fills an array with the Mandelbrot set values for a given region of the complex plane.
