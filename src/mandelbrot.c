@@ -64,11 +64,11 @@ unsigned int *fillMandelbrot(unsigned int width, unsigned int height, double x_m
         return NULL;
     }
 
-    #pragma omp parallel for schedule(dynamic, 2)
+#pragma omp parallel for schedule(dynamic, 2)
     // Fill the Mandelbrot set array
     for (unsigned int j = 0; j < height; j++)
     {
-        //printf("Thread : %d / %d\n", omp_get_thread_num(), omp_get_num_threads());
+        // printf("Thread : %d / %d\n", omp_get_thread_num(), omp_get_num_threads());
         for (unsigned int i = 0; i < width; i++)
         {
             double x = x_min + (x_max - x_min) * i / (width - 1);
@@ -97,7 +97,7 @@ unsigned char *mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned int width,
     unsigned char *u = yuv_image + width * height;
     unsigned char *v = yuv_image + (unsigned int)(1.5 * width * height);
 
-    #pragma omp parallel for schedule(static)
+#pragma omp parallel for schedule(static)
     // Fill the YUV image based on the Mandelbrot set values
     // Scan the pixels in 2x2 blocks to compute U and V values
     for (unsigned int j = 0; j < height; j += 2)
@@ -108,28 +108,81 @@ unsigned char *mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned int width,
             unsigned int v_val = 0;
             // Process each pixel in the 2x2 block
             // Accumulate U and V values for the 2x2 block
-            for (unsigned int jj = 0; jj < 2; jj++)
+
+            // Pixel(0,0)
+            unsigned int idx = j * width + i;
+            unsigned int iter = mandelbrot_set[idx];
+            if (iter >= max_iter)
             {
-                for (unsigned int ii = 0; ii < 2; ii++)
-                {
-                    unsigned int idx = (j + jj) * width + (i + ii);
-                    unsigned int iter = mandelbrot_set[idx];
-                    if (iter >= max_iter)
-                    {
-                        // Point is in the Mandelbrot set, use YUV_IN_COLOR
-                        y[idx] = YUV_IN_COLOR[0];
-                        u_val += YUV_IN_COLOR[1];
-                        v_val += YUV_IN_COLOR[2];
-                    }
-                    else
-                    {
-                        // Point is not in the Mandelbrot set, interpolate between YUV_MIN_COLOR and YUV_MAX_COLOR
-                        double t = sqrt((double)iter / max_iter);
-                        y[idx] = (unsigned char)((1 - t) * YUV_MIN_COLOR[0] + t * YUV_MAX_COLOR[0]);
-                        u_val += (unsigned char)((1 - t) * YUV_MIN_COLOR[1] + t * YUV_MAX_COLOR[1]);
-                        v_val += (unsigned char)((1 - t) * YUV_MIN_COLOR[2] + t * YUV_MAX_COLOR[2]);
-                    }
-                }
+                // Point is in the Mandelbrot set, use YUV_IN_COLOR
+                y[idx] = YUV_IN_COLOR[0];
+                u_val += YUV_IN_COLOR[1];
+                v_val += YUV_IN_COLOR[2];
+            }
+            else
+            {
+                // Point is not in the Mandelbrot set, interpolate between YUV_MIN_COLOR and YUV_MAX_COLOR
+                double t = sqrt((double)iter / max_iter);
+                y[idx] = (unsigned char)((1 - t) * YUV_MIN_COLOR[0] + t * YUV_MAX_COLOR[0]);
+                u_val += (unsigned char)((1 - t) * YUV_MIN_COLOR[1] + t * YUV_MAX_COLOR[1]);
+                v_val += (unsigned char)((1 - t) * YUV_MIN_COLOR[2] + t * YUV_MAX_COLOR[2]);
+            }
+
+            // Pixel(0,1)
+            idx = j * width + (i + 1);
+            iter = mandelbrot_set[idx];
+            if (iter >= max_iter)
+            {
+                // Point is in the Mandelbrot set, use YUV_IN_COLOR
+                y[idx] = YUV_IN_COLOR[0];
+                u_val += YUV_IN_COLOR[1];
+                v_val += YUV_IN_COLOR[2];
+            }
+            else
+            {
+                // Point is not in the Mandelbrot set, interpolate between YUV_MIN_COLOR and YUV_MAX_COLOR
+                double t = sqrt((double)iter / max_iter);
+                y[idx] = (unsigned char)((1 - t) * YUV_MIN_COLOR[0] + t * YUV_MAX_COLOR[0]);
+                u_val += (unsigned char)((1 - t) * YUV_MIN_COLOR[1] + t * YUV_MAX_COLOR[1]);
+                v_val += (unsigned char)((1 - t) * YUV_MIN_COLOR[2] + t * YUV_MAX_COLOR[2]);
+            }
+
+            // Pixel(1,0)
+            idx = (j + 1) * width + i;
+            iter = mandelbrot_set[idx];
+            if (iter >= max_iter)
+            {
+                // Point is in the Mandelbrot set, use YUV_IN_COLOR
+                y[idx] = YUV_IN_COLOR[0];
+                u_val += YUV_IN_COLOR[1];
+                v_val += YUV_IN_COLOR[2];
+            }
+            else
+            {
+                // Point is not in the Mandelbrot set, interpolate between YUV_MIN_COLOR and YUV_MAX_COLOR
+                double t = sqrt((double)iter / max_iter);
+                y[idx] = (unsigned char)((1 - t) * YUV_MIN_COLOR[0] + t * YUV_MAX_COLOR[0]);
+                u_val += (unsigned char)((1 - t) * YUV_MIN_COLOR[1] + t * YUV_MAX_COLOR[1]);
+                v_val += (unsigned char)((1 - t) * YUV_MIN_COLOR[2] + t * YUV_MAX_COLOR[2]);
+            }
+
+            // Pixel(1,1)
+            idx = (j + 1) * width + (i + 1);
+            iter = mandelbrot_set[idx];
+            if (iter >= max_iter)
+            {
+                // Point is in the Mandelbrot set, use YUV_IN_COLOR
+                y[idx] = YUV_IN_COLOR[0];
+                u_val += YUV_IN_COLOR[1];
+                v_val += YUV_IN_COLOR[2];
+            }
+            else
+            {
+                // Point is not in the Mandelbrot set, interpolate between YUV_MIN_COLOR and YUV_MAX_COLOR
+                double t = sqrt((double)iter / max_iter);
+                y[idx] = (unsigned char)((1 - t) * YUV_MIN_COLOR[0] + t * YUV_MAX_COLOR[0]);
+                u_val += (unsigned char)((1 - t) * YUV_MIN_COLOR[1] + t * YUV_MAX_COLOR[1]);
+                v_val += (unsigned char)((1 - t) * YUV_MIN_COLOR[2] + t * YUV_MAX_COLOR[2]);
             }
 
             // Average the U and V values for the 2x2 block
