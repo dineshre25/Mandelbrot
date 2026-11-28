@@ -32,7 +32,7 @@ int main(int argc, char *argv[])
     yuvDisplayInit(0, DISPLAY_W, DISPLAY_H);
 
     // Allocate memory for the Mandelbrot set array
-    unsigned int *mandelbrot_set = (unsigned int *)malloc(DISPLAY_H * DISPLAY_H * sizeof(unsigned int));
+    unsigned int *mandelbrot_set = (unsigned int *)malloc(DISPLAY_H * DISPLAY_W * sizeof(unsigned int));
     if (mandelbrot_set == NULL)
     {
         fprintf(stderr, "Memory allocation failed for mandelbrot_set\n");

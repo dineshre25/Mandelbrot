@@ -25,7 +25,7 @@
  * @return The number of iterations before the sequence diverges, or max_iter if it doesn't diverge.
  */
 __attribute__((no_instrument_function))
-unsigned int mandelbrot(complex double c, unsigned int max_iter);
+unsigned int mandelbrot(double x, double y, unsigned int max_iter);
 
 /**
  * @brief 

@@ -54,14 +54,22 @@ void initMandelbrotLUT(unsigned int max_iter){
 
 
 
-unsigned int mandelbrot(complex double c, unsigned int max_iter)
+unsigned int mandelbrot(double x, double y, unsigned int max_iter)
 {
-    complex double z = 0.0 + 0.0 * I;
+    double zr = 0.0;
+    double zi = 0.0;
     unsigned int iter = 0;
+    double zr2 = 0.0;
+    double zi2 = 0.0;
 
-    while (cabs(z) <= 2.0 && iter < max_iter)
+    while ((zr2 + zi2) <= 4.0 && iter < max_iter)
     {
-        z = z * z + c;
+        //z = z * z + c;
+        zi  = (zr + zr) * zi + y;
+        zr  = zr2 - zi2 + x;
+        zr2 = zr * zr;
+        zi2 = zi * zi;
+
         iter++;
     }
 
@@ -86,8 +94,8 @@ void fillMandelbrot(unsigned int *mandelbrot_set, unsigned int width, unsigned i
         {
             double x = x_min + (x_max - x_min) * i / (width - 1);
             double y = y_min + (y_max - y_min) * j / (height - 1);
-            complex double c = x + y * I;
-            mandelbrot_set[j * width + i] = mandelbrot(c, max_iter);
+            //complex double c = x + y * I;
+            mandelbrot_set[j * width + i] = mandelbrot(x, y, max_iter);
         }
     }
 }
