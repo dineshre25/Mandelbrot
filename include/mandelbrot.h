@@ -52,7 +52,7 @@ void initMandelbrotLUT(unsigned int max_iter);
  * @param max_iter The maximum number of iterations to perform for each point.
  * @return A pointer to the array containing the Mandelbrot set values.
  */
-unsigned int *fillMandelbrot(unsigned int width, unsigned int height, double x_min, double x_max, double y_min, double y_max, unsigned int max_iter);
+void fillMandelbrot(unsigned int *mandelbrot_set, unsigned int width, unsigned int height, double x_min, double x_max, double y_min, double y_max, unsigned int max_iter);
 
 /**
  * @brief YUV color values for complex values in the Mandelbrot set.

@@ -23,13 +23,21 @@ int stopThreads = 0;
 int main(int argc, char *argv[])
 {
     //set the number of threads used on OpemMP
-    omp_set_num_threads(NB_THREADS);
+    //omp_set_num_threads(NB_THREADS);
 
     //initalize YUV values
     initMandelbrotLUT(MAX_ITER);
 
     // Initialize display
     yuvDisplayInit(0, DISPLAY_W, DISPLAY_H);
+
+    // Allocate memory for the Mandelbrot set array
+    unsigned int *mandelbrot_set = (unsigned int *)malloc(DISPLAY_H * DISPLAY_H * sizeof(unsigned int));
+    if (mandelbrot_set == NULL)
+    {
+        fprintf(stderr, "Memory allocation failed for mandelbrot_set\n");
+        return 1;
+    }
 
     // Cumulative time and steps
     double cumulativeTime = 0;
@@ -63,14 +71,13 @@ int main(int argc, char *argv[])
             double yMax = cimag(center) + delta / 2;
 
             // Compute mandelbrot
-            unsigned int *mandelbrot_set = fillMandelbrot(DISPLAY_H, DISPLAY_W, xMin, xMax, yMin, yMax, MAX_ITER);
+            fillMandelbrot(mandelbrot_set, DISPLAY_H, DISPLAY_W, xMin, xMax, yMin, yMax, MAX_ITER);
 
             // Compute MD5
             MD5_Update(DISPLAY_H * DISPLAY_W * sizeof(unsigned int), mandelbrot_set);
 
             // Display mandelbrot
             unsigned char *yuv_image = mandelbrotToYUV(mandelbrot_set, DISPLAY_H, DISPLAY_W, MAX_ITER);
-            free(mandelbrot_set);
 
             yuvDisplay(0, yuv_image, yuv_image + DISPLAY_H * DISPLAY_W, yuv_image + (unsigned int)(1.5 * DISPLAY_H * DISPLAY_W));
             free(yuv_image);
@@ -92,6 +99,9 @@ int main(int argc, char *argv[])
 
     // Finalize display
     yuvFinalize(0);
+
+    free(mandelbrot_set);
+
 
     return 0;
 }

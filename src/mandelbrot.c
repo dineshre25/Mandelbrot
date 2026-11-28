@@ -68,23 +68,13 @@ unsigned int mandelbrot(complex double c, unsigned int max_iter)
     return iter;
 }
 
-unsigned int *fillMandelbrot(unsigned int width, unsigned int height, double x_min, double x_max, double y_min, double y_max, unsigned int max_iter)
+void fillMandelbrot(unsigned int *mandelbrot_set, unsigned int width, unsigned int height, double x_min, double x_max, double y_min, double y_max, unsigned int max_iter)
 {
-
-    // Allocate memory for the Mandelbrot set array
-    unsigned int *mandelbrot_set = (unsigned int *)malloc(width * height * sizeof(unsigned int));
-    if (mandelbrot_set == NULL)
-    {
-        fprintf(stderr, "Memory allocation failed for mandelbrot_set\n");
-        return NULL;
-    }
-
     // Check that the precision of the complex number is sufficient for the given range
     if (x_min + (x_max - x_min) * 1.0 / (width - 1) == x_min || y_min + (y_max - y_min) * 1.0 / (height - 1) == y_min)
     {
         fprintf(stderr, "Range is too small for sufficient precision\n");
-        free(mandelbrot_set);
-        return NULL;
+        return ;
     }
 
 #pragma omp parallel for schedule(dynamic, 2)
@@ -100,8 +90,6 @@ unsigned int *fillMandelbrot(unsigned int width, unsigned int height, double x_m
             mandelbrot_set[j * width + i] = mandelbrot(c, max_iter);
         }
     }
-
-    return mandelbrot_set;
 }
 
 
