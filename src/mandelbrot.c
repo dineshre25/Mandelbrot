@@ -31,17 +31,17 @@ TrajectoryPoint trajectory[] = {
     {-1.00 + 0.25 * I, 0.5, 50},
     {-1.00 + 0.3 * I, 0.25, 100}};
 
-
 /**
- * @brief 
+ * @brief
  */
 static unsigned char lut_y[MAX_ITER + 1];
 static unsigned char lut_u[MAX_ITER + 1];
 static unsigned char lut_v[MAX_ITER + 1];
 
-
-void initMandelbrotLUT(unsigned int max_iter){
-    for(unsigned int i = 0; i < max_iter; i++){
+void initMandelbrotLUT(unsigned int max_iter)
+{
+    for (unsigned int i = 0; i < max_iter; i++)
+    {
         double t = sqrt((double)i / max_iter);
         lut_y[i] = (unsigned char)((1 - t) * YUV_MIN_COLOR[0] + t * YUV_MAX_COLOR[0]);
         lut_u[i] = (unsigned char)((1 - t) * YUV_MIN_COLOR[1] + t * YUV_MAX_COLOR[1]);
@@ -52,21 +52,28 @@ void initMandelbrotLUT(unsigned int max_iter){
     lut_v[max_iter] = YUV_IN_COLOR[2];
 }
 
-
-
 unsigned int mandelbrot(double x, double y, unsigned int max_iter)
 {
+    // Skips cardioid & period-2 bulb
+    double xm = x - 0.25;
+    double y2 = y * y;
+    double q = xm * xm + y2;
+    if (q * (q + xm) < 0.25 * y2 || (x + 1.0) * (x + 1.0) + y2 < 0.0625)
+    {
+        return max_iter;
+    }
+    
     double zr = 0.0;
     double zi = 0.0;
     unsigned int iter = 0;
     double zr2 = 0.0;
     double zi2 = 0.0;
-
+  
     while ((zr2 + zi2) <= 4.0 && iter < max_iter)
     {
-        //z = z * z + c;
-        zi  = (zr + zr) * zi + y;
-        zr  = zr2 - zi2 + x;
+        // z = z * z + c;
+        zi = (zr + zr) * zi + y;
+        zr = zr2 - zi2 + x;
         zr2 = zr * zr;
         zi2 = zi * zi;
 
@@ -82,24 +89,33 @@ void fillMandelbrot(unsigned int *mandelbrot_set, unsigned int width, unsigned i
     if (x_min + (x_max - x_min) * 1.0 / (width - 1) == x_min || y_min + (y_max - y_min) * 1.0 / (height - 1) == y_min)
     {
         fprintf(stderr, "Range is too small for sufficient precision\n");
-        return ;
+        return;
     }
 
-#pragma omp parallel for schedule(dynamic, 2)
+    double x_coords[width];
+
+    for (unsigned int i = 0; i < width; i++)
+    {
+        x_coords[i] = x_min + (x_max - x_min) * i / (width - 1);
+    }
+
     // Fill the Mandelbrot set array
+    #pragma omp parallel for schedule(dynamic, 2)
     for (unsigned int j = 0; j < height; j++)
     {
         // printf("Thread : %d / %d\n", omp_get_thread_num(), omp_get_num_threads());
+
+        double y = y_min + (y_max - y_min) * j / (height - 1);
+
         for (unsigned int i = 0; i < width; i++)
         {
-            double x = x_min + (x_max - x_min) * i / (width - 1);
-            double y = y_min + (y_max - y_min) * j / (height - 1);
-            //complex double c = x + y * I;
-            mandelbrot_set[j * width + i] = mandelbrot(x, y, max_iter);
+            //double x = x_min + (x_max - x_min) * i / (width - 1);
+
+            // complex double c = x + y * I;
+            mandelbrot_set[j * width + i] = mandelbrot(x_coords[i], y, max_iter);
         }
     }
 }
-
 
 void mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned char *yuv_image, unsigned int width, unsigned int height, unsigned int max_iter)
 {
@@ -109,7 +125,7 @@ void mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned char *yuv_image, uns
     unsigned char *u = yuv_image + width * height;
     unsigned char *v = yuv_image + (unsigned int)(1.5 * width * height);
 
-#pragma omp parallel for schedule(static)
+    #pragma omp parallel for schedule(static)
     // Fill the YUV image based on the Mandelbrot set values
     // Scan the pixels in 2x2 blocks to compute U and V values
     for (unsigned int j = 0; j < height; j += 2)
