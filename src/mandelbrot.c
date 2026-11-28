@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#include <omp.h>
 
 #include "mandelbrot.h"
 
@@ -63,9 +64,11 @@ unsigned int *fillMandelbrot(unsigned int width, unsigned int height, double x_m
         return NULL;
     }
 
+    #pragma omp parallel for schedule(dynamic, 2)
     // Fill the Mandelbrot set array
     for (unsigned int j = 0; j < height; j++)
     {
+        //printf("Thread : %d / %d\n", omp_get_thread_num(), omp_get_num_threads());
         for (unsigned int i = 0; i < width; i++)
         {
             double x = x_min + (x_max - x_min) * i / (width - 1);
@@ -94,6 +97,7 @@ unsigned char *mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned int width,
     unsigned char *u = yuv_image + width * height;
     unsigned char *v = yuv_image + (unsigned int)(1.5 * width * height);
 
+    #pragma omp parallel for schedule(static)
     // Fill the YUV image based on the Mandelbrot set values
     // Scan the pixels in 2x2 blocks to compute U and V values
     for (unsigned int j = 0; j < height; j += 2)
