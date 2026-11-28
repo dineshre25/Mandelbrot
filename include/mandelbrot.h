@@ -28,7 +28,7 @@ __attribute__((no_instrument_function))
 unsigned int mandelbrot(complex double c, unsigned int max_iter);
 
 /**
- * @brief
+ * @brief 
  */
 void initMandelbrotLUT(unsigned int max_iter);
 
@@ -50,7 +50,6 @@ void initMandelbrotLUT(unsigned int max_iter);
  * @param y_min The minimum value of the imaginary axis.
  * @param y_max The maximum value of the imaginary axis.
  * @param max_iter The maximum number of iterations to perform for each point.
- * @return A pointer to the array containing the Mandelbrot set values.
  */
 void fillMandelbrot(unsigned int *mandelbrot_set, unsigned int width, unsigned int height, double x_min, double x_max, double y_min, double y_max, unsigned int max_iter);
 
@@ -79,9 +78,8 @@ extern const unsigned char *YUV_MAX_COLOR;
  * @param width The width of the array.
  * @param height The height of the array.
  * @param max_iter The maximum number of iterations used in the Mandelbrot set computation.
- * @return A pointer to the array containing the YUV values.
  */
-unsigned char *mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned int width, unsigned int height, unsigned int max_iter);
+void mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned char *yuv_image, unsigned int width, unsigned int height, unsigned int max_iter);
 
 /**
  * @brief Structure representing a point in the trajectory of the Mandelbrot set exploration.

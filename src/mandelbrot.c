@@ -93,16 +93,8 @@ void fillMandelbrot(unsigned int *mandelbrot_set, unsigned int width, unsigned i
 }
 
 
-unsigned char *mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned int width, unsigned int height, unsigned int max_iter)
+void mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned char *yuv_image, unsigned int width, unsigned int height, unsigned int max_iter)
 {
-
-    // Allocate memory for the YUV image
-    unsigned char *yuv_image = (unsigned char *)malloc(width * height * 3 * sizeof(unsigned char));
-    if (yuv_image == NULL)
-    {
-        fprintf(stderr, "Memory allocation failed for yuv_image\n");
-        return NULL;
-    }
 
     // Create separate pointers for Y, U, and V components
     unsigned char *y = yuv_image;
@@ -154,6 +146,4 @@ unsigned char *mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned int width,
             v[(j / 2) * (width / 2) + (i / 2)] = v_val / 4;
         }
     }
-
-    return yuv_image;
 }

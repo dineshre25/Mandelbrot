@@ -39,6 +39,14 @@ int main(int argc, char *argv[])
         return 1;
     }
 
+    // Allocate memory for the YUV image
+    unsigned char *yuv_image = (unsigned char *)malloc(DISPLAY_H * DISPLAY_W * 3 * sizeof(unsigned char));
+    if (yuv_image == NULL)
+    {
+        fprintf(stderr, "Memory allocation failed for yuv_image\n");
+        return 1;
+    }
+
     // Cumulative time and steps
     double cumulativeTime = 0;
     unsigned int cumulativeSteps = 0;
@@ -77,10 +85,9 @@ int main(int argc, char *argv[])
             MD5_Update(DISPLAY_H * DISPLAY_W * sizeof(unsigned int), mandelbrot_set);
 
             // Display mandelbrot
-            unsigned char *yuv_image = mandelbrotToYUV(mandelbrot_set, DISPLAY_H, DISPLAY_W, MAX_ITER);
+            mandelbrotToYUV(mandelbrot_set, yuv_image, DISPLAY_H, DISPLAY_W, MAX_ITER);
 
             yuvDisplay(0, yuv_image, yuv_image + DISPLAY_H * DISPLAY_W, yuv_image + (unsigned int)(1.5 * DISPLAY_H * DISPLAY_W));
-            free(yuv_image);
         }
 
         // Display clock
@@ -101,6 +108,8 @@ int main(int argc, char *argv[])
     yuvFinalize(0);
 
     free(mandelbrot_set);
+    free(yuv_image);
+
 
 
     return 0;
