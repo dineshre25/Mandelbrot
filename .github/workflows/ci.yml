@@ -42,7 +42,7 @@ jobs:
             echo "MD5 check FAILED - no frames were generated"
             exit 1
           fi
-          if head -n "$n" md5_ref2.txt | diff - md5.txt; then
+          if head -n "$n" md5_ref.txt | diff - md5.txt; then
             echo "MD5 check PASSED - $n frames match reference"
           else
             echo "MD5 check FAILED - output differs from reference"
