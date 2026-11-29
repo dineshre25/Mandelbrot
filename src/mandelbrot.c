@@ -64,12 +64,17 @@ unsigned int *fillMandelbrot(unsigned int width, unsigned int height, double x_m
     }
 
     // Fill the Mandelbrot set array
+    // TODO: 
+
+    double dx = (x_max - x_min)/(width - 1);
+    #pragma omp parallel for num_threads(8) shared(height, width, mandelbrot_set, max_iter, dx) schedule(dynamic)
     for (unsigned int j = 0; j < height; j++)
     {
+
+        double y = y_min + (y_max - y_min) * j / (height - 1);
         for (unsigned int i = 0; i < width; i++)
         {
-            double x = x_min + (x_max - x_min) * i / (width - 1);
-            double y = y_min + (y_max - y_min) * j / (height - 1);
+            double x = x_min + dx*i;
             complex double c = x + y * I;
             mandelbrot_set[j * width + i] = mandelbrot(c, max_iter);
         }
@@ -96,6 +101,7 @@ unsigned char *mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned int width,
 
     // Fill the YUV image based on the Mandelbrot set values
     // Scan the pixels in 2x2 blocks to compute U and V values
+    // TODO: 
     for (unsigned int j = 0; j < height; j += 2)
     {
         for (unsigned int i = 0; i < width; i += 2)
@@ -108,6 +114,7 @@ unsigned char *mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned int width,
             {
                 for (unsigned int ii = 0; ii < 2; ii++)
                 {
+                    
                     unsigned int idx = (j + jj) * width + (i + ii);
                     unsigned int iter = mandelbrot_set[idx];
                     if (iter >= max_iter)
