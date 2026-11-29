@@ -35,7 +35,7 @@ unsigned int mandelbrot(complex double c, unsigned int max_iter)
     // Obtain real and imaginary part of input c to avoid using complex lib
     const double cx = creal(c), cy = cimag(c);
     
-    complex double z = 0.0 + 0.0 * I;
+    
     unsigned int iter = 0;
 
     // The periodic-2 never escape the black shaded body but will always hit MAX_ITER
@@ -46,10 +46,21 @@ unsigned int mandelbrot(complex double c, unsigned int max_iter)
     if (q * (q + xq) < cy*cy*0.25) return max_iter;
     if (cx*cx + 2*cx + 1 + cy*cy < 0.0625) return max_iter;
     
+    // else, setup complex number for iterative calculations
+    //complex double z = 0.0 + 0.0 * I;
+    double zx = 0.0, zy = 0.0;
 
-    while (cabs(z) <= 2.0 && iter < max_iter)
+
+    //while (cabs(z) <= 2.0 && iter < max_iter)
+    while(zx*zx + zy*zy <= 4.0 && iter < max_iter)
     {
-        z = z * z + c;
+        //z = z * z + c;
+
+        // Separating real and complex parts
+        double new_zx = zx*zx - zy*zy + cx;
+        double new_zy = 2.0*zx*zy + cy;
+        zx = new_zx; zy = new_zy;
+
         iter++;
     }
 
