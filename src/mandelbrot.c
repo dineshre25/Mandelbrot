@@ -32,8 +32,20 @@ TrajectoryPoint trajectory[] = {
 
 unsigned int mandelbrot(complex double c, unsigned int max_iter)
 {
+    // Obtain real and imaginary part of input c to avoid using complex lib
+    const double cx = creal(c), cy = cimag(c);
+    
     complex double z = 0.0 + 0.0 * I;
     unsigned int iter = 0;
+
+    // The periodic-2 never escape the black shaded body but will always hit MAX_ITER
+    // To escape early
+    double xq = cx - 0.25;
+    double q = xq*xq + cy*cy;
+
+    if (q * (q + xq) < cy*cy*0.25) return max_iter;
+    if (cx*cx + 2*cx + 1 + cy*cy < 0.0625) return max_iter;
+    
 
     while (cabs(z) <= 2.0 && iter < max_iter)
     {
