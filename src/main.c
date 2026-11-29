@@ -7,6 +7,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "md5.h"
 #include "clock.h"
@@ -19,12 +20,20 @@ int stopThreads = 0;
 
 int main(int argc, char *argv[])
 {
+    int maxFrames = -1;
+    for (int i = 1; i < argc - 1; i++)
+    {
+        if (strcmp(argv[i], "--max-frames") == 0)
+            maxFrames = atoi(argv[i + 1]);
+    }
+
     // Initialize display
     yuvDisplayInit(0, DISPLAY_W, DISPLAY_H);
 
     // Cumulative time and steps
     double cumulativeTime = 0;
     unsigned int cumulativeSteps = 0;
+    int totalFrames = 0;
 
     unsigned int originIndex = 0;
     unsigned int destinationIndex = 1;
@@ -65,6 +74,12 @@ int main(int argc, char *argv[])
 
             yuvDisplay(0, yuv_image, yuv_image + DISPLAY_H * DISPLAY_W, yuv_image + (unsigned int)(1.5 * DISPLAY_H * DISPLAY_W));
             free(yuv_image);
+
+            if (maxFrames > 0 && ++totalFrames >= maxFrames)
+            {
+                stopThreads = 1;
+                break;
+            }
         }
 
         // Display clock
