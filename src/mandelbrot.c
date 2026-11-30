@@ -99,8 +99,8 @@ unsigned int *fillMandelbrot(unsigned int width, unsigned int height, double x_m
     // TODO: 
 
     double dx = (x_max - x_min)/(width - 1);
-    //#pragma omp parallel for num_threads(8) shared(height, width, mandelbrot_set, max_iter, dx) schedule(guided,16)
-    #pragma omp for schedule(guided, 16)
+    #pragma omp parallel for num_threads(8) shared(height, width, mandelbrot_set, max_iter, dx) schedule(guided,16)
+    //#pragma omp for schedule(guided, 16)
     for (unsigned int j = 0; j < height; j++)
     {
 
@@ -134,6 +134,35 @@ unsigned char *mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned int width,
     // Fill the YUV image based on the Mandelbrot set values
     // Scan the pixels in 2x2 blocks to compute U and V values
     // TODO: 
+
+    // Init LUT
+    unsigned char *lutY = (unsigned char *)malloc((max_iter + 1) * sizeof(unsigned char));
+    unsigned char *lutU = (unsigned char *)malloc((max_iter + 1) * sizeof(unsigned char));
+    unsigned char *lutV = (unsigned char *)malloc((max_iter + 1) * sizeof(unsigned char));
+    
+    // Check allocation failed
+    if (lutY == NULL || lutU == NULL || lutV == NULL)
+    {
+        fprintf(stderr, "Memory allocation failed for color LUT\n");
+        free(lutY);
+        free(lutV);
+        free(lutU);
+        free(yuv_image);
+        return NULL;
+    }
+
+
+    for (unsigned int k = 0; k < max_iter; k++)
+    {
+        double t = sqrt((double)k / max_iter);
+        lutY[k] = (unsigned char)((1 - t) * YUV_MIN_COLOR[0] + t * YUV_MAX_COLOR[0]);
+        lutU[k] = (unsigned char)((1 - t) * YUV_MIN_COLOR[1] + t * YUV_MAX_COLOR[1]);
+        lutV[k] = (unsigned char)((1 - t) * YUV_MIN_COLOR[2] + t * YUV_MAX_COLOR[2]);
+    }
+    lutY[max_iter] = YUV_IN_COLOR[0];
+    lutU[max_iter] = YUV_IN_COLOR[1];
+    lutV[max_iter] = YUV_IN_COLOR[2];
+
     for (unsigned int j = 0; j < height; j += 2)
     {
         for (unsigned int i = 0; i < width; i += 2)
@@ -144,6 +173,7 @@ unsigned char *mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned int width,
             // Accumulate U and V values for the 2x2 block
             for (unsigned int jj = 0; jj < 2; jj++)
             {
+                /*
                 for (unsigned int ii = 0; ii < 2; ii++)
                 {
                     
@@ -165,13 +195,30 @@ unsigned char *mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned int width,
                         v_val += (unsigned char)((1 - t) * YUV_MIN_COLOR[2] + t * YUV_MAX_COLOR[2]);
                     }
                 }
+                */
+
+                for (unsigned int ii = 0; ii < 2; ii++)
+                {
+                    unsigned int idx = (j + jj) * width + (i + ii);
+                    unsigned int iter = mandelbrot_set[idx];
+                    y[idx] = lutY[iter];
+                    u_val += lutU[iter];
+                    v_val += lutV[iter];
+                }
+
             }
+
+
 
             // Average the U and V values for the 2x2 block
             u[(j / 2) * (width / 2) + (i / 2)] = u_val / 4;
             v[(j / 2) * (width / 2) + (i / 2)] = v_val / 4;
         }
     }
+
+    free(lutY);
+    free(lutU);
+    free(lutV);
 
     return yuv_image;
 }
