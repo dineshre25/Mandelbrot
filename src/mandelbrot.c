@@ -37,29 +37,41 @@ unsigned int mandelbrot(complex double c, unsigned int max_iter)
     
     
     unsigned int iter = 0;
+    const double cx_sqrt= cx*cx;
+    const double cy_sqrt= cy*cy;
 
     // The periodic-2 never escape the black shaded body but will always hit MAX_ITER
     // To escape early
-    double xq = cx - 0.25;
-    double q = xq*xq + cy*cy;
 
-    if (q * (q + xq) < cy*cy*0.25) return max_iter;
-    if (cx*cx + 2*cx + 1 + cy*cy < 0.0625) return max_iter;
+    double xq = cx - 0.25;
+    double q = xq*xq + cy_sqrt;
+
+    if (q * (q + xq) < cy_sqrt*0.25) return max_iter;
+    if (cx_sqrt + 2*cx + 1 + cy_sqrt < 0.0625) return max_iter;
     
     // else, setup complex number for iterative calculations
     //complex double z = 0.0 + 0.0 * I;
     double zx = 0.0, zy = 0.0;
 
 
+    double zx_sqrt = zx*zx;
+    double zy_sqrt = zy*zy;
     //while (cabs(z) <= 2.0 && iter < max_iter)
-    while(zx*zx + zy*zy <= 4.0 && iter < max_iter)
+    while(zx_sqrt + zy_sqrt <= 4.0 && iter < max_iter)
     {
         //z = z * z + c;
 
         // Separating real and complex parts
-        double new_zx = zx*zx - zy*zy + cx;
+
         double new_zy = 2.0*zx*zy + cy;
-        zx = new_zx; zy = new_zy;
+        double new_zx = zx_sqrt - zy_sqrt + cx;
+
+        zx = new_zx;
+        zy = new_zy;
+
+        zx_sqrt = zx*zx;
+        zy_sqrt = zy*zy;
+
 
         iter++;
     }
@@ -90,7 +102,8 @@ unsigned int *fillMandelbrot(unsigned int width, unsigned int height, double x_m
     // TODO: 
 
     double dx = (x_max - x_min)/(width - 1);
-    #pragma omp parallel for num_threads(8) shared(height, width, mandelbrot_set, max_iter, dx) schedule(dynamic)
+    //#pragma omp parallel for num_threads(8) shared(height, width, mandelbrot_set, max_iter, dx) schedule(guided,16)
+    #pragma omp for schedule(guided, 16)
     for (unsigned int j = 0; j < height; j++)
     {
 
