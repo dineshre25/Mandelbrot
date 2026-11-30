@@ -32,7 +32,7 @@ jobs:
       - name: Run headless (150 frames)
         run: |
           xvfb-run --auto-servernum \
-            ./build/Release/mandelbrot --max-frames 150 \
+            ./build/Release/mandelbrot --max-frames 369 \
             2>&1 | tee run_output.txt
 
       - name: Compare MD5 against reference
