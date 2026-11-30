@@ -30,11 +30,8 @@ TrajectoryPoint trajectory[] = {
     {-1.00 + 0.25 * I, 0.5, 50},
     {-1.00 + 0.3 * I, 0.25, 100}};
 
-unsigned int mandelbrot(complex double c, unsigned int max_iter)
+unsigned int mandelbrot(double cx, double cy, unsigned int max_iter)
 {
-    // Obtain real and imaginary part of input c to avoid using complex lib
-    const double cx = creal(c), cy = cimag(c);
-    
     
     unsigned int iter = 0;
     const double cx_sqrt= cx*cx;
@@ -111,8 +108,7 @@ unsigned int *fillMandelbrot(unsigned int width, unsigned int height, double x_m
         for (unsigned int i = 0; i < width; i++)
         {
             double x = x_min + dx*i;
-            complex double c = x + y * I;
-            mandelbrot_set[j * width + i] = mandelbrot(c, max_iter);
+            mandelbrot_set[j * width + i] = mandelbrot(x, y, max_iter);
         }
     }
 
