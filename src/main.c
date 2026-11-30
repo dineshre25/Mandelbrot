@@ -9,23 +9,23 @@
 #include <stdlib.h>
 #include <omp.h>
 
-
 #include "md5.h"
 #include "clock.h"
 #include "yuvDisplay.h"
 #include "mandelbrot.h"
 
-//#define MAX_ITER 75 -- defined on mandelbrot.h
+// #define MAX_ITER 75 -- defined on mandelbrot.h
 #define NB_THREADS 8
+#define ENABLE_BENCHMARK 1
 
 int stopThreads = 0;
 
 int main(int argc, char *argv[])
 {
-    //set the number of threads used on OpemMP
+    // set the number of threads used on OpemMP
     omp_set_num_threads(NB_THREADS);
 
-    //initalize YUV values
+    // initalize YUV values
     initMandelbrotLUT(MAX_ITER);
 
     // Initialize display
@@ -79,25 +79,36 @@ int main(int argc, char *argv[])
             double yMax = cimag(center) + delta / 2;
 
             // Compute mandelbrot
+            #if ENABLE_BENCHMARK
             double t0 = omp_get_wtime();
+            #endif
             fillMandelbrot(mandelbrot_set, DISPLAY_H, DISPLAY_W, xMin, xMax, yMin, yMax, MAX_ITER);
 
             // Compute MD5
+            #if ENABLE_BENCHMARK
             double t1 = omp_get_wtime();
+            #endif
             MD5_Update(DISPLAY_H * DISPLAY_W * sizeof(unsigned int), mandelbrot_set);
 
             // Display mandelbrot
+            #if ENABLE_BENCHMARK
             double t2 = omp_get_wtime();
+            #endif
             mandelbrotToYUV(mandelbrot_set, yuv_image, DISPLAY_H, DISPLAY_W, MAX_ITER);
 
+            #if ENABLE_BENCHMARK
             double t3 = omp_get_wtime();
+            #endif
             yuvDisplay(0, yuv_image, yuv_image + DISPLAY_H * DISPLAY_W, yuv_image + (unsigned int)(1.5 * DISPLAY_H * DISPLAY_W));
 
+            #if ENABLE_BENCHMARK
             double t4 = omp_get_wtime();
-            if (step == 0) {
+            if (step == 0)
+            {
                 printf("ms -> Mandelbrot: %.2f | MD5: %.2f | YUV: %.2f | Display: %.2f\n",
-                    (t1-t0)*1e3, (t2-t1)*1e3, (t3-t2)*1e3, (t4-t3)*1e3);
-}
+                       (t1 - t0) * 1e3, (t2 - t1) * 1e3, (t3 - t2) * 1e3, (t4 - t3) * 1e3);
+            }
+            #endif
         }
 
         // Display clock
@@ -119,8 +130,6 @@ int main(int argc, char *argv[])
 
     free(mandelbrot_set);
     free(yuv_image);
-
-
 
     return 0;
 }
