@@ -100,7 +100,9 @@ unsigned int *fillMandelbrot(unsigned int width, unsigned int height, double x_m
 
     double dx = (x_max - x_min)/(width - 1);
     //#pragma omp parallel for num_threads(8) shared(height, width, mandelbrot_set, max_iter, dx) schedule(guided,16)
-    #pragma omp for schedule(guided, 16)
+    //#pragma omp for schedule(guided, 16)
+    #pragma omp parallel for schedule(guided, 16) default(none) shared(height, width, mandelbrot_set, max_iter, x_min, y_min, y_max, dx)
+
     for (unsigned int j = 0; j < height; j++)
     {
 
