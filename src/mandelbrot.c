@@ -163,54 +163,79 @@ unsigned char *mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned int width,
     lutU[max_iter] = YUV_IN_COLOR[1];
     lutV[max_iter] = YUV_IN_COLOR[2];
 
+    // for (unsigned int j = 0; j < height; j += 2)
+    // {
+    //     for (unsigned int i = 0; i < width; i += 2)
+    //     {
+    //         unsigned int u_val = 0;
+    //         unsigned int v_val = 0;
+    //         // Process each pixel in the 2x2 block
+    //         // Accumulate U and V values for the 2x2 block
+    //         for (unsigned int jj = 0; jj < 2; jj++)
+    //         {
+    //             /*
+    //             for (unsigned int ii = 0; ii < 2; ii++)
+    //             {
+                    
+    //                 unsigned int idx = (j + jj) * width + (i + ii);
+    //                 unsigned int iter = mandelbrot_set[idx];
+    //                 if (iter >= max_iter)
+    //                 {
+    //                     // Point is in the Mandelbrot set, use YUV_IN_COLOR
+    //                     y[idx] = YUV_IN_COLOR[0];
+    //                     u_val += YUV_IN_COLOR[1];
+    //                     v_val += YUV_IN_COLOR[2];
+    //                 }
+    //                 else
+    //                 {
+    //                     // Point is not in the Mandelbrot set, interpolate between YUV_MIN_COLOR and YUV_MAX_COLOR
+    //                     double t = sqrt((double)iter / max_iter);
+    //                     y[idx] = (unsigned char)((1 - t) * YUV_MIN_COLOR[0] + t * YUV_MAX_COLOR[0]);
+    //                     u_val += (unsigned char)((1 - t) * YUV_MIN_COLOR[1] + t * YUV_MAX_COLOR[1]);
+    //                     v_val += (unsigned char)((1 - t) * YUV_MIN_COLOR[2] + t * YUV_MAX_COLOR[2]);
+    //                 }
+    //             }
+    //             */
+
+    //             for (unsigned int ii = 0; ii < 2; ii++)
+    //             {
+    //                 unsigned int idx = (j + jj) * width + (i + ii);
+    //                 unsigned int iter = mandelbrot_set[idx];
+    //                 y[idx] = lutY[iter];
+    //                 u_val += lutU[iter];
+    //                 v_val += lutV[iter];
+    //             }
+
+    //         }
+
+
+
+    //         // Average the U and V values for the 2x2 block
+    //         u[(j / 2) * (width / 2) + (i / 2)] = u_val / 4;
+    //         v[(j / 2) * (width / 2) + (i / 2)] = v_val / 4;
+    //     }
+    // }
+
     for (unsigned int j = 0; j < height; j += 2)
     {
         for (unsigned int i = 0; i < width; i += 2)
         {
-            unsigned int u_val = 0;
-            unsigned int v_val = 0;
-            // Process each pixel in the 2x2 block
-            // Accumulate U and V values for the 2x2 block
-            for (unsigned int jj = 0; jj < 2; jj++)
-            {
-                /*
-                for (unsigned int ii = 0; ii < 2; ii++)
-                {
-                    
-                    unsigned int idx = (j + jj) * width + (i + ii);
-                    unsigned int iter = mandelbrot_set[idx];
-                    if (iter >= max_iter)
-                    {
-                        // Point is in the Mandelbrot set, use YUV_IN_COLOR
-                        y[idx] = YUV_IN_COLOR[0];
-                        u_val += YUV_IN_COLOR[1];
-                        v_val += YUV_IN_COLOR[2];
-                    }
-                    else
-                    {
-                        // Point is not in the Mandelbrot set, interpolate between YUV_MIN_COLOR and YUV_MAX_COLOR
-                        double t = sqrt((double)iter / max_iter);
-                        y[idx] = (unsigned char)((1 - t) * YUV_MIN_COLOR[0] + t * YUV_MAX_COLOR[0]);
-                        u_val += (unsigned char)((1 - t) * YUV_MIN_COLOR[1] + t * YUV_MAX_COLOR[1]);
-                        v_val += (unsigned char)((1 - t) * YUV_MIN_COLOR[2] + t * YUV_MAX_COLOR[2]);
-                    }
-                }
-                */
+            unsigned int row0 = j * width + i;
+            unsigned int row1 = row0 + width;
 
-                for (unsigned int ii = 0; ii < 2; ii++)
-                {
-                    unsigned int idx = (j + jj) * width + (i + ii);
-                    unsigned int iter = mandelbrot_set[idx];
-                    y[idx] = lutY[iter];
-                    u_val += lutU[iter];
-                    v_val += lutV[iter];
-                }
+            unsigned int iter00 = mandelbrot_set[row0];
+            unsigned int iter01 = mandelbrot_set[row0 + 1];
+            unsigned int iter10 = mandelbrot_set[row1];
+            unsigned int iter11 = mandelbrot_set[row1 + 1];
 
-            }
+            y[row0]     = lutY[iter00];
+            y[row0 + 1] = lutY[iter01];
+            y[row1]     = lutY[iter10];
+            y[row1 + 1] = lutY[iter11];
 
+            unsigned int u_val = lutU[iter00] + lutU[iter01] + lutU[iter10] + lutU[iter11];
+            unsigned int v_val = lutV[iter00] + lutV[iter01] + lutV[iter10] + lutV[iter11];
 
-
-            // Average the U and V values for the 2x2 block
             u[(j / 2) * (width / 2) + (i / 2)] = u_val / 4;
             v[(j / 2) * (width / 2) + (i / 2)] = v_val / 4;
         }
