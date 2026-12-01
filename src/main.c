@@ -7,7 +7,6 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 #include "md5.h"
 #include "clock.h"
@@ -20,20 +19,29 @@ int stopThreads = 0;
 
 int main(int argc, char *argv[])
 {
-    int maxFrames = -1;
-    for (int i = 1; i < argc - 1; i++)
-    {
-        if (strcmp(argv[i], "--max-frames") == 0)
-            maxFrames = atoi(argv[i + 1]);
-    }
-
     // Initialize display
     yuvDisplayInit(0, DISPLAY_W, DISPLAY_H);
+
+    unsigned int *mandelbrot_set =
+    malloc(DISPLAY_W * DISPLAY_H * sizeof(unsigned int));
+
+    unsigned char *yuv_image =
+        malloc(DISPLAY_W * DISPLAY_H * 3 * sizeof(unsigned char));
+
+    if (mandelbrot_set == NULL || yuv_image == NULL)
+    {
+        fprintf(stderr, "Memory allocation failed\n");
+
+        free(mandelbrot_set);
+        free(yuv_image);
+
+        yuvFinalize(0);
+        return EXIT_FAILURE;
+    }
 
     // Cumulative time and steps
     double cumulativeTime = 0;
     unsigned int cumulativeSteps = 0;
-    int totalFrames = 0;
 
     unsigned int originIndex = 0;
     unsigned int destinationIndex = 1;
@@ -63,23 +71,29 @@ int main(int argc, char *argv[])
             double yMax = cimag(center) + delta / 2;
 
             // Compute mandelbrot
-            unsigned int *mandelbrot_set = fillMandelbrot(DISPLAY_H, DISPLAY_W, xMin, xMax, yMin, yMax, MAX_ITER);
+           if (fillMandelbrot(DISPLAY_H, DISPLAY_W,
+                   xMin, xMax, yMin, yMax,
+                   MAX_ITER, mandelbrot_set) != 0)
+            {
+                fprintf(stderr, "Mandelbrot computation failed\n");
+                stopThreads = 1;
+                break;
+            }
 
             // Compute MD5
             MD5_Update(DISPLAY_H * DISPLAY_W * sizeof(unsigned int), mandelbrot_set);
 
             // Display mandelbrot
-            unsigned char *yuv_image = mandelbrotToYUV(mandelbrot_set, DISPLAY_H, DISPLAY_W, MAX_ITER);
-            free(mandelbrot_set);
-
-            yuvDisplay(0, yuv_image, yuv_image + DISPLAY_H * DISPLAY_W, yuv_image + (unsigned int)(1.5 * DISPLAY_H * DISPLAY_W));
-            free(yuv_image);
-
-            if (maxFrames > 0 && ++totalFrames >= maxFrames)
+            if (mandelbrotToYUV(mandelbrot_set,
+                    DISPLAY_H, DISPLAY_W,
+                    MAX_ITER, yuv_image) != 0)
             {
+                fprintf(stderr, "YUV conversion failed\n");
                 stopThreads = 1;
                 break;
             }
+
+            yuvDisplay(0, yuv_image, yuv_image + DISPLAY_H * DISPLAY_W, yuv_image + (unsigned int)(1.5 * DISPLAY_H * DISPLAY_W));
         }
 
         // Display clock

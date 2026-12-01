@@ -10,6 +10,9 @@ cmake_minimum_required(VERSION 3.8...4.1)
 
 project(mandelbrot)
 
+# OpenMP support => rechercher OpenMP et de récupérer les options nécessaires
+find_package(OpenMP REQUIRED)
+
 # Profiling option.
 option(ENABLE_PROFILING "Enable profiling with GCC code instrumentation." OFF)
 if(ENABLE_PROFILING AND CMAKE_C_COMPILER_ID STREQUAL "GNU")
@@ -69,8 +72,18 @@ file(
 
 add_executable(mandelbrot ${source_files} ${header_files})
 
+# Link OpenMP and SDL libraries
 if (WIN32)
-	target_link_libraries(mandelbrot ${SDL2_LIBRARY} ${SDL2TTF_LIBRARY})
+    target_link_libraries(mandelbrot PRIVATE
+        OpenMP::OpenMP_C
+        ${SDL2_LIBRARY}
+        ${SDL2TTF_LIBRARY}
+    )
 else()
-	target_link_libraries(mandelbrot ${SDL2_LIBRARY} ${SDL2TTF_LIBRARY} m)
+    target_link_libraries(mandelbrot PRIVATE
+        OpenMP::OpenMP_C
+        ${SDL2_LIBRARY}
+        ${SDL2TTF_LIBRARY}
+        m
+    )
 endif()

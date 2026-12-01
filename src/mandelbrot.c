@@ -32,37 +32,44 @@ TrajectoryPoint trajectory[] = {
 
 unsigned int mandelbrot(complex double c, unsigned int max_iter)
 {
-    complex double z = 0.0 + 0.0 * I;
+    double cr = creal(c);
+    double ci = cimag(c);
+
+    double zr = 0.0;
+    double zi = 0.0;
+
     unsigned int iter = 0;
 
-    while (cabs(z) <= 2.0 && iter < max_iter)
+    while ((zr * zr + zi * zi <= 4.0) && iter < max_iter)
     {
-        z = z * z + c;
+        double zr2 = zr * zr - zi * zi;
+        double zi2 = 2.0 * zr * zi + ci;
+
+        zr = zr2 + cr;
+        zi = zi2;
+
         iter++;
     }
 
     return iter;
 }
 
-unsigned int *fillMandelbrot(unsigned int width, unsigned int height, double x_min, double x_max, double y_min, double y_max, unsigned int max_iter)
+int fillMandelbrot(unsigned int width, unsigned int height, double x_min, double x_max, double y_min, double y_max, unsigned int max_iter, unsigned int *mandelbrot_set)
 {
-
-    // Allocate memory for the Mandelbrot set array
-    unsigned int *mandelbrot_set = (unsigned int *)malloc(width * height * sizeof(unsigned int));
-    if (mandelbrot_set == NULL)
-    {
-        fprintf(stderr, "Memory allocation failed for mandelbrot_set\n");
-        return NULL;
-    }
+    if (mandelbrot_set == NULL || width < 2 || height < 2)
+        return -1;
 
     // Check that the precision of the complex number is sufficient for the given range
     if (x_min + (x_max - x_min) * 1.0 / (width - 1) == x_min || y_min + (y_max - y_min) * 1.0 / (height - 1) == y_min)
     {
         fprintf(stderr, "Range is too small for sufficient precision\n");
-        free(mandelbrot_set);
-        return NULL;
+        return -1;
     }
 
+    // Fill the Mandelbrot set array in parallel using OpenMP
+    //#pragma omp parallel for schedule(static) //Répartition fixe des lignes
+    #pragma omp parallel for schedule(dynamic) //Attribution dynamique par blocs de 4
+    //#pragma omp parallel for schedule(guided) // " " avec des blocs de taille progressivement décroissante
     // Fill the Mandelbrot set array
     for (unsigned int j = 0; j < height; j++)
     {
@@ -75,25 +82,24 @@ unsigned int *fillMandelbrot(unsigned int width, unsigned int height, double x_m
         }
     }
 
-    return mandelbrot_set;
+    return 0;
 }
 
-unsigned char *mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned int width, unsigned int height, unsigned int max_iter)
+int mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned int width, unsigned int height, unsigned int max_iter, unsigned char *yuv_image)
 {
-
-    // Allocate memory for the YUV image
-    unsigned char *yuv_image = (unsigned char *)malloc(width * height * 3 * sizeof(unsigned char));
-    if (yuv_image == NULL)
-    {
-        fprintf(stderr, "Memory allocation failed for yuv_image\n");
-        return NULL;
-    }
+    if (mandelbrot_set == NULL || yuv_image == NULL ||
+        width % 2 != 0 || height % 2 != 0)
+        return -1;
 
     // Create separate pointers for Y, U, and V components
     unsigned char *y = yuv_image;
     unsigned char *u = yuv_image + width * height;
     unsigned char *v = yuv_image + (unsigned int)(1.5 * width * height);
 
+
+    //#pragma omp parallel for schedule(guided)
+    //#pragma omp parallel for schedule(static)
+    #pragma omp parallel for schedule(dynamic, 8)
     // Fill the YUV image based on the Mandelbrot set values
     // Scan the pixels in 2x2 blocks to compute U and V values
     for (unsigned int j = 0; j < height; j += 2)
@@ -104,6 +110,7 @@ unsigned char *mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned int width,
             unsigned int v_val = 0;
             // Process each pixel in the 2x2 block
             // Accumulate U and V values for the 2x2 block
+            //#pragma omp parallel for schedule(dynamic, 8)
             for (unsigned int jj = 0; jj < 2; jj++)
             {
                 for (unsigned int ii = 0; ii < 2; ii++)
@@ -134,5 +141,5 @@ unsigned char *mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned int width,
         }
     }
 
-    return yuv_image;
+    return 0;
 }
