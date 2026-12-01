@@ -307,6 +307,7 @@ void MD5_Update(unsigned long size, const void *data)
 
 	// Print MD5
 	fprintf(fp, "MD5 %3d: ", frameIndex++);
+	#pragma omp for schedule(guided, 4)// 150/6
 	for (int i = 16; i > 0; i -= 1){
 		fprintf(fp, "%02x", *(hash + i - 1));
 	}
