@@ -75,7 +75,7 @@ file(
 add_executable(mandelbrot ${source_files} ${header_files})
 
 if (WIN32)
-	target_link_libraries(mandelbrot ${SDL2_LIBRARY} ${SDL2TTF_LIBRARY} OpenMP::OpenMP_C)
+	target_link_libraries(mandelbrot ${SDL2_LIBRARY} ${SDL2TTF_LIBRARY} OpenMP::OpenMP_C -fopenmp)
 else()
 	target_link_libraries(mandelbrot ${SDL2_LIBRARY} ${SDL2TTF_LIBRARY} m OpenMP::OpenMP_C)
 endif()
