@@ -85,34 +85,31 @@ unsigned int mandelbrot(double x, double y, unsigned int max_iter)
 
 void fillMandelbrot(unsigned int *mandelbrot_set, unsigned int width, unsigned int height, double x_min, double x_max, double y_min, double y_max, unsigned int max_iter)
 {
-    // Check that the precision of the complex number is sufficient for the given range
-    if (x_min + (x_max - x_min) * 1.0 / (width - 1) == x_min || y_min + (y_max - y_min) * 1.0 / (height - 1) == y_min)
-    {
-        fprintf(stderr, "Range is too small for sufficient precision\n");
-        return;
-    }
-
-    double x_coords[width];
+  
+    /*double x_coords[width];
 
     for (unsigned int i = 0; i < width; i++)
     {
         x_coords[i] = x_min + (x_max - x_min) * i / (width - 1);
-    }
+    }*/
 
+    double dx = (x_max - x_min)/(width - 1);
+    double dy = (y_max - y_min) / (height - 1);
     // Fill the Mandelbrot set array
-    #pragma omp parallel for schedule(dynamic, 2)
+    #pragma omp parallel for schedule(dynamic, 2) shared(height, width, x_max, x_min, y_max, y_min, mandelbrot_set)
     for (unsigned int j = 0; j < height; j++)
     {
         // printf("Thread : %d / %d\n", omp_get_thread_num(), omp_get_num_threads());
 
-        double y = y_min + (y_max - y_min) * j / (height - 1);
+        double y = y_min + dy * j;
 
         for (unsigned int i = 0; i < width; i++)
         {
             //double x = x_min + (x_max - x_min) * i / (width - 1);
 
             // complex double c = x + y * I;
-            mandelbrot_set[j * width + i] = mandelbrot(x_coords[i], y, max_iter);
+            double x = x_min + dx*i;
+            mandelbrot_set[j * width + i] = mandelbrot(x, y, max_iter);
         }
     }
 }
@@ -125,7 +122,7 @@ void mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned char *yuv_image, uns
     unsigned char *u = yuv_image + width * height;
     unsigned char *v = yuv_image + (unsigned int)(1.5 * width * height);
 
-    #pragma omp parallel for schedule(static)
+    #pragma omp parallel for schedule(static) shared(height, width, mandelbrot_set)
     // Fill the YUV image based on the Mandelbrot set values
     // Scan the pixels in 2x2 blocks to compute U and V values
     for (unsigned int j = 0; j < height; j += 2)
