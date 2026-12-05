@@ -94,13 +94,14 @@ void fillMandelbrot(unsigned int *mandelbrot_set, unsigned int width, unsigned i
 
     double x_coords[width];
 
+    //#pragma omp parallel for schedule(guided, 2)
     for (unsigned int i = 0; i < width; i++)
     {
         x_coords[i] = x_min + (x_max - x_min) * i / (width - 1);
     }
 
     // Fill the Mandelbrot set array
-    #pragma omp parallel for schedule(dynamic, 2)
+    #pragma omp parallel for schedule(dynamic, 1)
     for (unsigned int j = 0; j < height; j++)
     {
         // printf("Thread : %d / %d\n", omp_get_thread_num(), omp_get_num_threads());
@@ -125,7 +126,7 @@ void mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned char *yuv_image, uns
     unsigned char *u = yuv_image + width * height;
     unsigned char *v = yuv_image + (unsigned int)(1.5 * width * height);
 
-    #pragma omp parallel for schedule(static)
+    #pragma omp parallel for schedule(dynamic)
     // Fill the YUV image based on the Mandelbrot set values
     // Scan the pixels in 2x2 blocks to compute U and V values
     for (unsigned int j = 0; j < height; j += 2)

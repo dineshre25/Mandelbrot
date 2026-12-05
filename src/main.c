@@ -16,7 +16,7 @@
 
 // #define MAX_ITER 75 -- defined on mandelbrot.h
 #define NB_THREADS 8
-#define ENABLE_BENCHMARK 1
+#define ENABLE_BENCHMARK 0
 
 int stopThreads = 0;
 
