@@ -31,6 +31,10 @@ int main(int argc, char *argv[])
     // Initialize display
     yuvDisplayInit(0, DISPLAY_W, DISPLAY_H);
 
+    // Initialize MD5 context
+    MD5_CTX_Buffer bctx;
+    MD5_Buffer_Init(&bctx);
+
     // Allocate memory for the Mandelbrot set array
     unsigned int *mandelbrot_set = (unsigned int *)malloc(DISPLAY_H * DISPLAY_W * sizeof(unsigned int));
     if (mandelbrot_set == NULL)
@@ -88,7 +92,25 @@ int main(int argc, char *argv[])
             #if ENABLE_BENCHMARK
             double t1 = omp_get_wtime();
             #endif
-            MD5_Update(DISPLAY_H * DISPLAY_W * sizeof(unsigned int), mandelbrot_set);
+
+
+            //MD5_Update
+            unsigned int *frame = (unsigned int *)malloc(DISPLAY_H * DISPLAY_W * sizeof(unsigned int));
+            if (frame == NULL) { fprintf(stderr, "task malloc failed\n");}
+            unsigned int N=DISPLAY_H * DISPLAY_W;
+            memcpy(frame, mandelbrot_set, N * sizeof(unsigned int));
+
+            #pragma omp parallel
+            {
+                #pragma omp single
+                {
+                    #pragma omp task firstprivate(frame, N) shared(bctx)
+                    {
+                       MD5_Update(&bctx, N * sizeof(unsigned int), frame);
+                       free(frame);
+                    }
+                }
+            }
 
             // Display mandelbrot
             #if ENABLE_BENCHMARK
@@ -106,7 +128,7 @@ int main(int argc, char *argv[])
             if (step == 0)
             {
                 printf("ms -> Mandelbrot: %.2f | MD5: %.2f | YUV: %.2f | Display: %.2f\n",
-                       (t1 - t0) * 1e3, (t2 - t1) * 1e3, (t3 - t2) * 1e3, (t4 - t3) * 1e3);
+                    (t1 - t0) * 1e3, (t2 - t1) * 1e3, (t3 - t2) * 1e3, (t4 - t3) * 1e3);
             }
             #endif
         }
@@ -124,6 +146,9 @@ int main(int argc, char *argv[])
         originIndex = (originIndex + 1) % trajectoryLength;
         destinationIndex = (destinationIndex + 1) % trajectoryLength;
     }
+
+    // Close MD5 context
+    MD5_Buffer_Close(&bctx);
 
     // Finalize display
     yuvFinalize(0);

@@ -37,13 +37,11 @@
 
 #ifndef HAVE_OPENSSL
 
-#include <string.h>
-#include <stdlib.h>
-#include <stdio.h>
 
 #include "md5.h"
 
-MD5_CTX ctx;
+
+//////////////////////////////////////////////////////MD5_CTX
 
 /*
  * The basic MD5 functions.
@@ -104,176 +102,149 @@ MD5_CTX ctx;
 static const void *body(MD5_CTX *ctx, const void *data, unsigned long size)
 {
 	const unsigned char *ptr;
-	MD5_u32plus a, b, c, d;
-	MD5_u32plus saved_a, saved_b, saved_c, saved_d;
+
+	MD5_u32plus letters[4];
+	MD5_u32plus letters_saved[4];
+	//MD5_u32plus a, b, c, d;
+	//MD5_u32plus saved_a, saved_b, saved_c, saved_d;
 
 	ptr = (const unsigned char *)data;
 
-	a = ctx->a;
-	b = ctx->b;
-	c = ctx->c;
-	d = ctx->d;
+	letters[0] = ctx->a;
+	letters[1] = ctx->b;
+	letters[2] = ctx->c;
+	letters[3] = ctx->d;
+
+	static long long int F_hash[16]={0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+		0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821};
+	static long long int G_hash[16]={0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa, 0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+		0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed, 0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a};
+	static long long int H_hash[16]={0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c, 0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+		0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05, 0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665};
+	static long long int I_hash[16]={0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039, 0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+		0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391};
+
+	static char numbers[4]={7, 12, 17, 22};
+	static char numbers2[4]={5, 9, 14, 20};
+	static char numbers3[4]={4, 11, 16, 23};
+	static char numbers4[4]={6, 10, 15, 21};
 
 	do {
-		saved_a = a;
-		saved_b = b;
-		saved_c = c;
-		saved_d = d;
+		letters_saved[0] = letters[0];
+		letters_saved[1] = letters[1];
+		letters_saved[2] = letters[2];
+		letters_saved[3] = letters[3];
 
 		/* Round 1 */
-		STEP(F, a, b, c, d, SET(0), 0xd76aa478, 7)
-			STEP(F, d, a, b, c, SET(1), 0xe8c7b756, 12)
-			STEP(F, c, d, a, b, SET(2), 0x242070db, 17)
-			STEP(F, b, c, d, a, SET(3), 0xc1bdceee, 22)
-			STEP(F, a, b, c, d, SET(4), 0xf57c0faf, 7)
-			STEP(F, d, a, b, c, SET(5), 0x4787c62a, 12)
-			STEP(F, c, d, a, b, SET(6), 0xa8304613, 17)
-			STEP(F, b, c, d, a, SET(7), 0xfd469501, 22)
-			STEP(F, a, b, c, d, SET(8), 0x698098d8, 7)
-			STEP(F, d, a, b, c, SET(9), 0x8b44f7af, 12)
-			STEP(F, c, d, a, b, SET(10), 0xffff5bb1, 17)
-			STEP(F, b, c, d, a, SET(11), 0x895cd7be, 22)
-			STEP(F, a, b, c, d, SET(12), 0x6b901122, 7)
-			STEP(F, d, a, b, c, SET(13), 0xfd987193, 12)
-			STEP(F, c, d, a, b, SET(14), 0xa679438e, 17)
-			STEP(F, b, c, d, a, SET(15), 0x49b40821, 22)
+		for (unsigned char i=0 ; i<16 ; i++){
+			//printf("STEP(F, letters[%i], letters[%i], letters[%i], letters[%i], SET(%i), F_hash[%i], numbers[%i]);\n", (16-i)%4, (16-i+1)%4, (16-i+2)%4, (16-i+3)%4, i, i, i%4);
+			//printf("STEP(F, letters[%i], letters[%i], letters[%i], letters[%i], SET(%i), %llx, %i);\n", (16-i)%4, (16-i+1)%4, (16-i+2)%4, (16-i+3)%4, i, F_hash[i], numbers[i%4]);
+			STEP(F, letters[(16-i)%4], letters[(16-i+1)%4], letters[(16-i+2)%4], letters[(16-i+3)%4], SET(i), F_hash[i], numbers[i%4]);
+		}
 
-			/* Round 2 */
-			STEP(G, a, b, c, d, GET(1), 0xf61e2562, 5)
-			STEP(G, d, a, b, c, GET(6), 0xc040b340, 9)
-			STEP(G, c, d, a, b, GET(11), 0x265e5a51, 14)
-			STEP(G, b, c, d, a, GET(0), 0xe9b6c7aa, 20)
-			STEP(G, a, b, c, d, GET(5), 0xd62f105d, 5)
-			STEP(G, d, a, b, c, GET(10), 0x02441453, 9)
-			STEP(G, c, d, a, b, GET(15), 0xd8a1e681, 14)
-			STEP(G, b, c, d, a, GET(4), 0xe7d3fbc8, 20)
-			STEP(G, a, b, c, d, GET(9), 0x21e1cde6, 5)
-			STEP(G, d, a, b, c, GET(14), 0xc33707d6, 9)
-			STEP(G, c, d, a, b, GET(3), 0xf4d50d87, 14)
-			STEP(G, b, c, d, a, GET(8), 0x455a14ed, 20)
-			STEP(G, a, b, c, d, GET(13), 0xa9e3e905, 5)
-			STEP(G, d, a, b, c, GET(2), 0xfcefa3f8, 9)
-			STEP(G, c, d, a, b, GET(7), 0x676f02d9, 14)
-			STEP(G, b, c, d, a, GET(12), 0x8d2a4c8a, 20)
+		/* Round 2 */
+		//#pragma omp parallel for static(2)//schedule(guided)// private(j)
+		for (unsigned char j=0 ; j<16 ; j++){
+			//printf("STEP(G, letters[%i], letters[%i], letters[%i], letters[%i], GET(%i), G_hash[%i], numbers2[%i]);\n", (16-j)%4, (16-j+1)%4, (16-j+2)%4, (16-j+3)%4, (1+5*j)%16, j, j%4);
+			//printf("STEP(G, letters[%i], letters[%i], letters[%i], letters[%i], GET(%i), %llx, %i);\n", (16-j)%4, (16-j+1)%4, (16-j+2)%4, (16-j+3)%4, (1+5*j)%16, j, G_hash[j], numbers2[j%4]);
+			STEP(G, letters[(16-j)%4], letters[(16-j+1)%4], letters[(16-j+2)%4], letters[(16-j+3)%4], GET((1+5*j)%16), G_hash[j], numbers2[j%4]);
+		}
 
-			/* Round 3 */
-			STEP(H, a, b, c, d, GET(5), 0xfffa3942, 4)
-			STEP(H2, d, a, b, c, GET(8), 0x8771f681, 11)
-			STEP(H, c, d, a, b, GET(11), 0x6d9d6122, 16)
-			STEP(H2, b, c, d, a, GET(14), 0xfde5380c, 23)
-			STEP(H, a, b, c, d, GET(1), 0xa4beea44, 4)
-			STEP(H2, d, a, b, c, GET(4), 0x4bdecfa9, 11)
-			STEP(H, c, d, a, b, GET(7), 0xf6bb4b60, 16)
-			STEP(H2, b, c, d, a, GET(10), 0xbebfbc70, 23)
-			STEP(H, a, b, c, d, GET(13), 0x289b7ec6, 4)
-			STEP(H2, d, a, b, c, GET(0), 0xeaa127fa, 11)
-			STEP(H, c, d, a, b, GET(3), 0xd4ef3085, 16)
-			STEP(H2, b, c, d, a, GET(6), 0x04881d05, 23)
-			STEP(H, a, b, c, d, GET(9), 0xd9d4d039, 4)
-			STEP(H2, d, a, b, c, GET(12), 0xe6db99e5, 11)
-			STEP(H, c, d, a, b, GET(15), 0x1fa27cf8, 16)
-			STEP(H2, b, c, d, a, GET(2), 0xc4ac5665, 23)
+		/* Round 3 */
+		//#pragma omp parallel for schedule(guided)// private(k)
+		for (unsigned char k=0 ; k<8 ; k++){
+			//printf("STEP(H, letters[%i], letters[%i], letters[%i], letters[%i], GET(%i), H_hash[%i], numbers3[%i]);\n", (2*k)%4, (2*k+1)%4, (2*k+2)%4, (2*k+3)%4, ((k+1)*22-1)%16, 2*k, (2*k)%4);
+			//printf("STEP(H2, letters[%i], letters[%i], letters[%i], letters[%i], GET(%i), H_hash[%i], numbers3[%i]);\n", (2*k+3)%4, (2*k)%4, (2*k+1)%4, (2*k+2)%4, ((k+4)*22)%16, 2*k+1, (2*k+1)%4);
+			STEP(H, letters[(2*k)%4], letters[(2*k+1)%4], letters[(2*k+2)%4], letters[(2*k+3)%4], GET(((k+1)*22-1)%16), H_hash[2*k], numbers3[(2*k)%4]);
+			STEP(H2, letters[(2*k+3)%4], letters[(2*k)%4], letters[(2*k+1)%4], letters[(2*k+2)%4], GET(((k+4)*22)%16), H_hash[2*k+1], numbers3[(2*k+1)%4]);
+		}
+		
+		/* Round 4 */
+		//#pragma omp parallel for schedule(guided)// private(l)
+		for (unsigned char l=0 ; l<8 ; l++){
+			//printf("STEP(I, letters[%i], letters[%i], letters[%i], letters[%i], GET(%i), I_hash[%i], numbers4[%i]);\n", (16-2*l)%4, (16-2*l+1)%4, (16-2*l+2)%4, (16-2*l+3)%4, ((7*2*l)%16), 2*l, (2*l)%4);
+			//printf("STEP(I, letters[%i], letters[%i], letters[%i], letters[%i], GET(%i), I_hash[%i], numbers4[%i]);\n", (16-2*l+3)%4, (16-2*l)%4, (16-2*l+1)%4, (16-2*l+2)%4, ((7*(2*l+1))%16), 2*l+1, (2*l+1)%4);
+			STEP(I, letters[(16-2*l)%4], letters[(16-2*l+1)%4], letters[(16-2*l+2)%4], letters[(16-2*l+3)%4], GET((7*2*l)%16), I_hash[2*l], numbers4[(2*l)%4]);
+			STEP(I, letters[(16-2*l+3)%4], letters[(16-2*l)%4], letters[(16-2*l+1)%4], letters[(16-2*l+2)%4], GET((7*(2*l+1))%16), I_hash[2*l+1], numbers4[(2*l+1)%4]);
+		}
 
-			/* Round 4 */
-			STEP(I, a, b, c, d, GET(0), 0xf4292244, 6)
-			STEP(I, d, a, b, c, GET(7), 0x432aff97, 10)
-			STEP(I, c, d, a, b, GET(14), 0xab9423a7, 15)
-			STEP(I, b, c, d, a, GET(5), 0xfc93a039, 21)
-			STEP(I, a, b, c, d, GET(12), 0x655b59c3, 6)
-			STEP(I, d, a, b, c, GET(3), 0x8f0ccc92, 10)
-			STEP(I, c, d, a, b, GET(10), 0xffeff47d, 15)
-			STEP(I, b, c, d, a, GET(1), 0x85845dd1, 21)
-			STEP(I, a, b, c, d, GET(8), 0x6fa87e4f, 6)
-			STEP(I, d, a, b, c, GET(15), 0xfe2ce6e0, 10)
-			STEP(I, c, d, a, b, GET(6), 0xa3014314, 15)
-			STEP(I, b, c, d, a, GET(13), 0x4e0811a1, 21)
-			STEP(I, a, b, c, d, GET(4), 0xf7537e82, 6)
-			STEP(I, d, a, b, c, GET(11), 0xbd3af235, 10)
-			STEP(I, c, d, a, b, GET(2), 0x2ad7d2bb, 15)
-			STEP(I, b, c, d, a, GET(9), 0xeb86d391, 21)
+		letters[0] += letters_saved[0];
+		letters[1] += letters_saved[1];
+		letters[2] += letters_saved[2];
+		letters[3] += letters_saved[3];
 
-			a += saved_a;
-		b += saved_b;
-		c += saved_c;
-		d += saved_d;
+		ptr += MD5_BLOCK_SZ;
+	} while (size -= MD5_BLOCK_SZ);
 
-		ptr += 64;
-	} while (size -= 64);
-
-	ctx->a = a;
-	ctx->b = b;
-	ctx->c = c;
-	ctx->d = d;
+	ctx->a = letters[0];
+	ctx->b = letters[1];
+	ctx->c = letters[2];
+	ctx->d = letters[3];
 
 	return ptr;
 }
 
-void MD5_Init()
+void MD5_Init(MD5_CTX *ctx)
 {
-	ctx.a = 0x67452301;
-	ctx.b = 0xefcdab89;
-	ctx.c = 0x98badcfe;
-	ctx.d = 0x10325476;
+	ctx->a = 0x67452301;
+	ctx->b = 0xefcdab89;
+	ctx->c = 0x98badcfe;
+	ctx->d = 0x10325476;
 
-	ctx.lo = 0;
-	ctx.hi = 0;
+	ctx->lo = 0;
+	ctx->hi = 0;
 }
+
+// Write 32-bit value to byte array in little-endian order
 #define OUTPUT(dst, src) \
 	(dst)[0] = (unsigned char)(src); \
 	(dst)[1] = (unsigned char)((src) >> 8); \
 	(dst)[2] = (unsigned char)((src) >> 16); \
 	(dst)[3] = (unsigned char)((src) >> 24);
 
-void MD5_Final(unsigned char *result)
+
+void MD5_Final(MD5_CTX *ctx, unsigned char *result)
 {
 	unsigned long used, available;
 
-	used = ctx.lo & 0x3f;
+	used = ctx->lo & 0x3f;
 
-	ctx.buffer[used++] = 0x80;
+	ctx->buffer[used++] = 0x80;
 
-	available = 64 - used;
+	available = MD5_BLOCK_SZ - used;
 
 	if (available < 8) {
-		memset(&ctx.buffer[used], 0, available);
-		body(&ctx, ctx.buffer, 64);
+		memset(&ctx->buffer[used], 0, available);
+		body(ctx, ctx->buffer, MD5_BLOCK_SZ);
 		used = 0;
-		available = 64;
+		available = MD5_BLOCK_SZ;
 	}
 
-	memset(&ctx.buffer[used], 0, available - 8);
+	memset(&ctx->buffer[used], 0, available - 8);
 
-	ctx.lo <<= 3;
-	OUTPUT(&ctx.buffer[56], ctx.lo)
-		OUTPUT(&ctx.buffer[60], ctx.hi)
+	ctx->lo <<= 3;
+	OUTPUT(&ctx->buffer[56], ctx->lo);
+	OUTPUT(&ctx->buffer[60], ctx->hi);
 
-		body(&ctx, ctx.buffer, 64);
+	body(ctx, ctx->buffer, MD5_BLOCK_SZ);
 
-	OUTPUT(&result[0], ctx.a)
-		OUTPUT(&result[4], ctx.b)
-		OUTPUT(&result[8], ctx.c)
-		OUTPUT(&result[12], ctx.d)
+	OUTPUT(&result[0], ctx->a);
+	OUTPUT(&result[4], ctx->b);
+	OUTPUT(&result[8], ctx->c);
+	OUTPUT(&result[12], ctx->d);
 
-		memset(&ctx, 0, sizeof(MD5_CTX));
+	memset(&ctx->buffer, 0, sizeof(ctx->buffer));
 }
 
-
-void MD5_Update(unsigned long size, const void *data)
+//size is the size of the image in bytes, data is the pointer to the image data
+void MD5_Update(MD5_CTX_Buffer *bctx, MD5_u32plus size, const void *data)
 {
-	static unsigned char hash[16];
-	static FILE * fp = (FILE *)NULL;
+	MD5_CTX ctx;
+	unsigned char hash[16];
 	MD5_u32plus saved_lo;
-	unsigned long used, available;
-	static int frameIndex = 0;
+	MD5_u32plus used, available;
 
-	if (fp == NULL){
-		if ((fp = fopen("md5.txt", "w")) == (FILE*)NULL){
-			printf("MD5 fopen error.\n");
-			exit(1);
-		}
-	}
-
-	MD5_Init();
+	MD5_Init(&ctx);
 
 	saved_lo = ctx.lo;
 	if ((ctx.lo = (saved_lo + size) & 0x1fffffff) < saved_lo)
@@ -283,7 +254,7 @@ void MD5_Update(unsigned long size, const void *data)
 	used = saved_lo & 0x3f;
 
 	if (used) {
-		available = 64 - used;
+		available = MD5_BLOCK_SZ - used;
 
 		if (size < available) {
 			memcpy(&ctx.buffer[used], data, size);
@@ -293,25 +264,91 @@ void MD5_Update(unsigned long size, const void *data)
 		memcpy(&ctx.buffer[used], data, available);
 		data = (const unsigned char *)data + available;
 		size -= available;
-		body(&ctx, ctx.buffer, 64);
+		body(&ctx, ctx.buffer, MD5_BLOCK_SZ);
 	}
 
-	if (size >= 64) {
+	if (size >= MD5_BLOCK_SZ) {
 		data = body(&ctx, data, size & ~(unsigned long)0x3f);
 		size &= 0x3f;
 	}
 
 	memcpy(ctx.buffer, data, size);
 
-	MD5_Final(hash);
+	MD5_Final(&ctx, hash);// Finalize the hash
 
-	// Print MD5
-	fprintf(fp, "MD5 %3d: ", frameIndex++);
-	for (int i = 16; i > 0; i -= 1){
-		fprintf(fp, "%02x", *(hash + i - 1));
-	}
-	fprintf(fp, "\n");
-	fflush(fp);
+	MD5_Submit(bctx, hash);// Submit the hash to the file
 }
+
+void MD5_Submit(MD5_CTX_Buffer *bctx, const unsigned char hash[MD5_HASH_SZ])
+{
+	// Lock the buffer
+	omp_set_lock(&bctx->write_to_file);
+
+	// Copy the hash to the output buffer
+	memcpy(&bctx->outbuf[bctx->outcount * MD5_HASH_SZ], hash, MD5_HASH_SZ);
+	bctx->outcount++;
+
+	// If the output buffer is full, write it to the file
+	if (bctx->outcount >= OUTPUT_BUF_HASHES_SZ) {
+		MD5_Push_To_File(bctx->outbuf, bctx->outcount * MD5_HASH_SZ, bctx->fp);
+		bctx->outcount = 0;
+	}
+
+	omp_unset_lock(&bctx->write_to_file);
+}
+
+// size in Bytes
+bool MD5_Push_To_File(const unsigned char *buffer, MD5_u32plus size, FILE *fp)
+{
+    static int frameIndex = 0;
+    unsigned int n = size / MD5_HASH_SZ;      // number of hashes
+    for (unsigned int i = 0; i < n; i++) {
+        fprintf(fp, "MD5 %3d: ", frameIndex++);
+        for (int j = MD5_HASH_SZ - 1; j >= 0; j--)
+            fprintf(fp, "%02x", (unsigned char)buffer[i * MD5_HASH_SZ + j]);
+        fprintf(fp, "\n");
+    }
+    fflush(fp);
+    return true;
+}
+
+
+//////////////////////////////////////////////////////MD5_CTX_Buffer
+
+void MD5_Buffer_Init(MD5_CTX_Buffer *bctx)
+{
+	omp_init_lock(&bctx->write_to_file);
+	bctx->outcount = 0;
+
+	// Open the file
+	if ((bctx->fp = fopen("md5.txt", "w")) == (FILE*)NULL){
+		printf("MD5 fopen error.\n");
+		exit(1);
+	}
+}
+
+bool MD5_Buffer_Close(MD5_CTX_Buffer *bctx)
+{
+	// Lock the buffer
+    omp_set_lock(&bctx->write_to_file);
+	if (bctx->outcount > 0) {
+        MD5_Push_To_File(bctx->outbuf, bctx->outcount*MD5_HASH_SZ, bctx->fp);
+    }
+	// Erase the buffer for security reasons
+	bctx->outcount = 0;
+	memset(&bctx->outbuf, 0, sizeof(bctx->outbuf));
+
+	// Close the file
+	if (bctx->fp!=NULL) {
+		fflush(bctx->fp);
+		fclose(bctx->fp);
+		bctx->fp = NULL;
+	}
+
+    omp_unset_lock(&bctx->write_to_file);
+	omp_destroy_lock(&bctx->write_to_file);
+	return true;
+}
+
 
 #endif
