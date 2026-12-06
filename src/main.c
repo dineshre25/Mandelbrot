@@ -57,6 +57,11 @@ int main(int argc, char *argv[])
 
     unsigned int originIndex = 0;
     unsigned int destinationIndex = 1;
+
+    #pragma omp parallel
+    {
+    #pragma omp master// One of the threads take the control of the main loop
+    {
     while (!stopThreads)
     {
         // Get current origin and destination
@@ -100,18 +105,12 @@ int main(int argc, char *argv[])
             unsigned int N=DISPLAY_H * DISPLAY_W;
             memcpy(frame, mandelbrot_set, N * sizeof(unsigned int));
 
-            #pragma omp parallel
+            #pragma omp task firstprivate(frame, N) shared(bctx)
             {
-                #pragma omp single
-                {
-                    #pragma omp task firstprivate(frame, N) shared(bctx)
-                    {
-                       MD5_Update(&bctx, N * sizeof(unsigned int), frame);
-                       free(frame);
-                    }
-                }
+                MD5_Update(&bctx, N * sizeof(unsigned int), frame);
+                free(frame);
             }
-
+            
             // Display mandelbrot
             #if ENABLE_BENCHMARK
             double t2 = omp_get_wtime();
@@ -146,6 +145,9 @@ int main(int argc, char *argv[])
         originIndex = (originIndex + 1) % trajectoryLength;
         destinationIndex = (destinationIndex + 1) % trajectoryLength;
     }
+    }
+    }
+    #pragma omp taskwait // Wait for all tasks to complete before proceeding
 
     // Close MD5 context
     MD5_Buffer_Close(&bctx);
