@@ -13,7 +13,7 @@ project(mandelbrot)
 find_package(OpenMP REQUIRED)
 
 # Profiling option.
-option(ENABLE_PROFILING "Enable profiling with GCC code instrumentation." ON)
+option(ENABLE_PROFILING "Enable profiling with GCC code instrumentation." OFF)
 if(ENABLE_PROFILING AND CMAKE_C_COMPILER_ID STREQUAL "GNU")
 	MESSAGE("Enable gprof profiling for GNU/MinGW Debug builds")
 	add_definitions( -DENABLE_PROFILING )
