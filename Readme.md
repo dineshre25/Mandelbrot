@@ -19,7 +19,6 @@ From the project root (`c:\Projects\Mandelbrot`):
 $a = gc .\build\Release\md5.txt; $b = gc .\md5_ref.txt; $n = [Math]::Min($a.Count, $b.Count); diff ($a | select -First $n) ($b | select -First $n)
 ```
 
-*(If nothing is printed, all `$n` overlapping frames match.)*
 
 ## Trace Analyzer Setup (`.venv`)
 
