@@ -14,7 +14,7 @@
 #include "yuvDisplay.h"
 #include "mandelbrot.h"
 
-// Change to 1, 2, 4, or 8 for TI C6678 scaling tests
+// #define MAX_ITER 75 -- defined on mandelbrot.h
 #define NB_THREADS 8
 
 int stopThreads = 0;
@@ -76,7 +76,7 @@ int main(int argc, char *argv[])
             // 1. Calcul Mandelbrot sur TOUS les NB_THREADS cœurs DSP (pas de parallélisme imbriqué)
             fillMandelbrot(mandelbrot_set, DISPLAY_H, DISPLAY_W, xMin, xMax, yMin, yMax, MAX_ITER);
 
-            // 2. Superposition MD5 || (YUV + Display) : les deux lisent mandelbrot_set sans conflit
+            // 2. MD5 || (YUV + Display) : 
             if (NB_THREADS == 1)
             {
                 MD5_Update(md5_size, mandelbrot_set);
@@ -91,7 +91,7 @@ int main(int argc, char *argv[])
 
                     if (tid == 0)
                     {
-                        // Tourne sur 1 cœur (nested désactivé sur C6678) en parallèle du MD5
+                        // Runs on 1 core (nested désactivé sur C6678) in parallel to MD5
                         mandelbrotToYUV(mandelbrot_set, yuv_image, DISPLAY_H, DISPLAY_W);
                         yuvDisplay(0, yuv_image, yuv_image + u_off, yuv_image + v_off);
                     }
