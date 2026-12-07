@@ -10,8 +10,10 @@ cmake_minimum_required(VERSION 3.8...4.1)
 
 project(mandelbrot)
 
+find_package(OpenMP REQUIRED)
+
 # Profiling option.
-option(ENABLE_PROFILING "Enable profiling with GCC code instrumentation." OFF)
+option(ENABLE_PROFILING "Enable profiling with GCC code instrumentation." ON)
 if(ENABLE_PROFILING AND CMAKE_C_COMPILER_ID STREQUAL "GNU")
 	MESSAGE("Enable gprof profiling for GNU/MinGW Debug builds")
 	add_definitions( -DENABLE_PROFILING )
@@ -62,7 +64,6 @@ include(${DAT_DIR}/CMakeLists.txt)
 # *******************************************
 # ************ mandelbrot.exe  *************
 # *******************************************
-find_package(OpenMP REQUIRED)
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include ${SDL2_INCLUDE_DIR} ${SDL2TTF_INCLUDE_DIR})
 file(

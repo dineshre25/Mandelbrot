@@ -77,9 +77,8 @@ extern const unsigned char *YUV_MAX_COLOR;
  * @param mandelbrot_set A pointer to the array containing the Mandelbrot set values.
  * @param width The width of the array.
  * @param height The height of the array.
- * @param max_iter The maximum number of iterations used in the Mandelbrot set computation.
  */
-void mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned char *yuv_image, unsigned int width, unsigned int height, unsigned int max_iter);
+void mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned char *yuv_image, unsigned int width, unsigned int height);
 
 /**
  * @brief Structure representing a point in the trajectory of the Mandelbrot set exploration.

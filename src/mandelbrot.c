@@ -118,7 +118,7 @@ void fillMandelbrot(unsigned int *mandelbrot_set, unsigned int width, unsigned i
     }
 }
 
-void mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned char *yuv_image, unsigned int width, unsigned int height, unsigned int max_iter)
+void mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned char *yuv_image, unsigned int width, unsigned int height)
 {
 
     // Create separate pointers for Y, U, and V components
@@ -126,7 +126,7 @@ void mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned char *yuv_image, uns
     unsigned char *u = yuv_image + width * height;
     unsigned char *v = yuv_image + (unsigned int)(1.5 * width * height);
 
-    #pragma omp parallel for schedule(dynamic)
+    #pragma omp parallel for schedule(static)
     // Fill the YUV image based on the Mandelbrot set values
     // Scan the pixels in 2x2 blocks to compute U and V values
     for (unsigned int j = 0; j < height; j += 2)
