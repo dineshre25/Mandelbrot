@@ -101,7 +101,7 @@ void fillMandelbrot(unsigned int *mandelbrot_set, unsigned int width, unsigned i
     }
 
     // Fill the Mandelbrot set array
-    #pragma omp parallel for schedule(dynamic, 1)
+    #pragma omp parallel for schedule(dynamic, 2)
     for (unsigned int j = 0; j < height; j++)
     {
         // printf("Thread : %d / %d\n", omp_get_thread_num(), omp_get_num_threads());
