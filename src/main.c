@@ -29,18 +29,25 @@ int main(int argc, char *argv[])
     // Initialize display
     yuvDisplayInit(0, DISPLAY_W, DISPLAY_H);
 
-    // Allocate buffers once before the loop (single buffer saves 4 MB in DDR3)
-    unsigned int *mandelbrot_set = (unsigned int *)malloc(DISPLAY_H * DISPLAY_W * sizeof(unsigned int));
-    if (mandelbrot_set == NULL)
+    // Allocate buffers for mandelbrot set and yuv image
+    unsigned int *mandel_buf[2];
+    unsigned char *yuv_buf[2];
+    for (int b = 0; b < 2; b++)
     {
-        fprintf(stderr, "Memory allocation failed for mandelbrot_set\n");
-        return 1;
+        mandel_buf[b] = (unsigned int *)malloc(DISPLAY_H * DISPLAY_W * sizeof(unsigned int));
+        yuv_buf[b]    = (unsigned char *)malloc(DISPLAY_H * DISPLAY_W * 3 * sizeof(unsigned char));
+        if (mandel_buf[b] == NULL || yuv_buf[b] == NULL)
+        {
+            fprintf(stderr, "Memory allocation failed for buffer %d\n", b);
+            return 1;
+        }
     }
 
-    unsigned char *yuv_image = (unsigned char *)malloc(DISPLAY_H * DISPLAY_W * 3 * sizeof(unsigned char));
-    if (yuv_image == NULL)
+    //Allocte x cords for fillmandebrot
+    double *x_coords = (double *)malloc(DISPLAY_H * sizeof(double));
+    if (x_coords == NULL)
     {
-        fprintf(stderr, "Memory allocation failed for yuv_image\n");
+        fprintf(stderr, "Memory allocation failed for x_coords\n");
         return 1;
     }
 
@@ -61,54 +68,145 @@ int main(int argc, char *argv[])
 
         startTiming(0);
 
-        unsigned int step;
-        for (step = 0; step < destination->steps && !stopThreads; step++)
+        unsigned int steps_done = 0;
+        double yMin = 0.0, yMax = 0.0;
+        int valid = 0;
+        int next_row = 0;
+        int stop_flag = 0;
+
+        #pragma omp parallel
         {
-            double ratio = (double)step / (double)destination->steps;
+            int tid = omp_get_thread_num();
+            int nthreads = omp_get_num_threads();
+            int curr = 0;
+            int prev = 1;
 
-            complex double center = (destination->center - origin->center) * ratio + origin->center;
-            double delta = (destination->length - origin->length) * ratio + origin->length;
-            double xMin = creal(center) - delta / 2;
-            double xMax = creal(center) + delta / 2;
-            double yMin = cimag(center) - delta / 2;
-            double yMax = cimag(center) + delta / 2;
-
-            // 1. Calcul Mandelbrot sur TOUS les NB_THREADS cœurs DSP (pas de parallélisme imbriqué)
-            fillMandelbrot(mandelbrot_set, DISPLAY_H, DISPLAY_W, xMin, xMax, yMin, yMax, MAX_ITER);
-
-            // 2. MD5 || (YUV + Display) : 
-            if (NB_THREADS == 1)
+            //1. compute frame 0 (Mandelbrot + YUV) into buf[0] ---
+            #pragma omp single
             {
-                MD5_Update(md5_size, mandelbrot_set);
-                mandelbrotToYUV(mandelbrot_set, yuv_image, DISPLAY_H, DISPLAY_W);
-                yuvDisplay(0, yuv_image, yuv_image + u_off, yuv_image + v_off);
-            }
-            else
-            {
-                #pragma omp parallel num_threads(2)
+                stop_flag = stopThreads;
+                if (destination->steps > 0 && !stop_flag)
                 {
-                    int tid = omp_get_thread_num();
+                    double xMin = creal(origin->center) - origin->length / 2;
+                    double xMax = creal(origin->center) + origin->length / 2;
+                    yMin = cimag(origin->center) - origin->length / 2;
+                    yMax = cimag(origin->center) + origin->length / 2;
 
-                    if (tid == 0)
+                    if (xMin + (xMax - xMin) * 1.0 / (DISPLAY_H - 1) == xMin ||
+                        yMin + (yMax - yMin) * 1.0 / (DISPLAY_W - 1) == yMin)
                     {
-                        // Runs on 1 core (nested désactivé sur C6678) in parallel to MD5
-                        mandelbrotToYUV(mandelbrot_set, yuv_image, DISPLAY_H, DISPLAY_W);
-                        yuvDisplay(0, yuv_image, yuv_image + u_off, yuv_image + v_off);
+                        printf(stderr, "Range is too small for sufficient precision\n");
+                        valid = 0;
+                    }
+                    else
+                    {
+                        for (unsigned int i = 0; i < DISPLAY_H; i++)
+                            x_coords[i] = xMin + (xMax - xMin) * i / (DISPLAY_H - 1);
+                        valid = 1;
+                    }
+
+                    next_row = 0;
+                    steps_done = 1;
+                }
+            } // implicit barrier
+
+            if (destination->steps > 0 && !stop_flag)
+            {
+                if (valid)
+                {
+                    fillMandelbrot(mandel_buf[curr], yuv_buf[curr], x_coords,
+                                   DISPLAY_H, DISPLAY_W, yMin, yMax, MAX_ITER, &next_row);
+                }
+
+                #pragma omp barrier
+                prev = curr;
+                curr = 1 - curr;
+
+                //2. Display(prev), MD5(prev), (Mandelbrot+YUV)(curr) -- double buffering
+                for (unsigned int step = 1; step < destination->steps; step++)
+                {
+                    #pragma omp single
+                    {
+                        stop_flag = stopThreads;
+                        if (!stop_flag)
+                        {
+                            double ratio = (double)step / (double)destination->steps;
+                            complex double center = (destination->center - origin->center) * ratio + origin->center;
+                            double delta = (destination->length - origin->length) * ratio + origin->length;
+                            double xMin = creal(center) - delta / 2;
+                            double xMax = creal(center) + delta / 2;
+                            yMin = cimag(center) - delta / 2;
+                            yMax = cimag(center) + delta / 2;
+
+                            if (xMin + (xMax - xMin) * 1.0 / (DISPLAY_H - 1) == xMin ||
+                                yMin + (yMax - yMin) * 1.0 / (DISPLAY_W - 1) == yMin)
+                            {
+                                fprintf(stderr, "Range is too small for sufficient precision\n");
+                                valid = 0;
+                            }
+                            else
+                            {
+                                for (unsigned int i = 0; i < DISPLAY_H; i++)
+                                    x_coords[i] = xMin + (xMax - xMin) * i / (DISPLAY_H - 1);
+                                valid = 1;
+                            }
+
+                            next_row = 0;
+                            steps_done = step + 1;
+                        }
+                    } // implicit barrier
+
+                    if (stop_flag)
+                        break;
+
+                    if (nthreads == 1)
+                    {
+                        MD5_Update(md5_size, mandel_buf[prev]);
+                        yuvDisplay(0, yuv_buf[prev], yuv_buf[prev] + u_off, yuv_buf[prev] + v_off);
+                    }
+                    else if (tid == 0)
+                    {
+                        yuvDisplay(0, yuv_buf[prev], yuv_buf[prev] + u_off, yuv_buf[prev] + v_off);
                     }
                     else if (tid == 1)
                     {
-                        MD5_Update(md5_size, mandelbrot_set);
+                        MD5_Update(md5_size, mandel_buf[prev]);
                     }
+
+                    // available cores
+                    if (valid)
+                    {
+                        fillMandelbrot(mandel_buf[curr], yuv_buf[curr], x_coords,
+                                       DISPLAY_H, DISPLAY_W, yMin, yMax, MAX_ITER, &next_row);
+                    }
+
+                    #pragma omp barrier
+                    prev = curr;
+                    curr = 1 - curr;
+                }
+
+                //3. MD5 + Display for last frame
+                if (nthreads == 1)
+                {
+                    MD5_Update(md5_size, mandel_buf[prev]);
+                    yuvDisplay(0, yuv_buf[prev], yuv_buf[prev] + u_off, yuv_buf[prev] + v_off);
+                }
+                else if (tid == 0)
+                {
+                    yuvDisplay(0, yuv_buf[prev], yuv_buf[prev] + u_off, yuv_buf[prev] + v_off);
+                }
+                else if (tid == 1)
+                {
+                    MD5_Update(md5_size, mandel_buf[prev]);
                 }
             }
-        }
+        } // implicit Join barrier
 
-        // Display clock
         unsigned int time = stopTiming(0);
         double elapsedSeconds = time / 1000000.0;
         cumulativeTime += elapsedSeconds;
-        cumulativeSteps += step;
-        double fps = step / elapsedSeconds;
+        cumulativeSteps += steps_done;
+        double fps = steps_done / elapsedSeconds;
         double cumulativeFps = cumulativeSteps / cumulativeTime;
         printf("FPS: %.2f (global: %.2f)\n", fps, cumulativeFps);
 
@@ -118,8 +216,12 @@ int main(int argc, char *argv[])
 
     yuvFinalize(0);
 
-    free(mandelbrot_set);
-    free(yuv_image);
+    for (int b = 0; b < 2; b++)
+    {
+        free(mandel_buf[b]);
+        free(yuv_buf[b]);
+    }
+    free(x_coords);
 
     return 0;
 }

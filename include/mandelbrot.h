@@ -51,8 +51,13 @@ void initMandelbrotLUT(unsigned int max_iter);
  * @param y_max The maximum value of the imaginary axis.
  * @param max_iter The maximum number of iterations to perform for each point.
  */
-void fillMandelbrot(unsigned int *mandelbrot_set, unsigned int width, unsigned int height, double x_min, double x_max, double y_min, double y_max, unsigned int max_iter);
-
+void fillMandelbrot(unsigned int * restrict mandelbrot_set,
+                    unsigned char * restrict yuv_image,
+                    const double * restrict x_coords,
+                    unsigned int width, unsigned int height,
+                    double y_min, double y_max,
+                    unsigned int max_iter,
+                    int *next_row);
 /**
  * @brief YUV color values for complex values in the Mandelbrot set.
  */
