@@ -14,7 +14,7 @@
 #include "yuvDisplay.h"
 #include "mandelbrot.h"
 
-// #define MAX_ITER 75 -- defined on mandelbrot.h
+// #define MAX_ITER 75 -- defined in mandelbrot.h
 #define NB_THREADS 8
 
 int stopThreads = 0;
@@ -29,7 +29,7 @@ int main(int argc, char *argv[])
     // Initialize display
     yuvDisplayInit(0, DISPLAY_W, DISPLAY_H);
 
-    // Allocate buffers for mandelbrot set and yuv image
+    // Allocate double buffers for mandelbrot set and yuv image
     unsigned int *mandel_buf[2];
     unsigned char *yuv_buf[2];
     for (int b = 0; b < 2; b++)
@@ -43,7 +43,7 @@ int main(int argc, char *argv[])
         }
     }
 
-    //Allocte x cords for fillmandebrot
+    // Allocate x_coords once (avoids VLA on DSP task stack)
     double *x_coords = (double *)malloc(DISPLAY_H * sizeof(double));
     if (x_coords == NULL)
     {
@@ -81,7 +81,7 @@ int main(int argc, char *argv[])
             int curr = 0;
             int prev = 1;
 
-            //1. compute frame 0 (Mandelbrot + YUV) into buf[0] ---
+            // 1. PROLOGUE: compute frame 0 (Mandelbrot + YUV) into buf[0]
             #pragma omp single
             {
                 stop_flag = stopThreads;
@@ -95,7 +95,7 @@ int main(int argc, char *argv[])
                     if (xMin + (xMax - xMin) * 1.0 / (DISPLAY_H - 1) == xMin ||
                         yMin + (yMax - yMin) * 1.0 / (DISPLAY_W - 1) == yMin)
                     {
-                        printf(stderr, "Range is too small for sufficient precision\n");
+                        fprintf(stderr, "Range is too small for sufficient precision\n");
                         valid = 0;
                     }
                     else
@@ -122,7 +122,7 @@ int main(int argc, char *argv[])
                 prev = curr;
                 curr = 1 - curr;
 
-                //2. Display(prev), MD5(prev), (Mandelbrot+YUV)(curr) -- double buffering
+                // 2. STEADY STATE: MD5(prev) || Display(prev) || (Mandelbrot+YUV)(curr)
                 for (unsigned int step = 1; step < destination->steps; step++)
                 {
                     #pragma omp single
@@ -166,14 +166,15 @@ int main(int argc, char *argv[])
                     }
                     else if (tid == 0)
                     {
-                        yuvDisplay(0, yuv_buf[prev], yuv_buf[prev] + u_off, yuv_buf[prev] + v_off);
+                        // Core 0 owns all CIO file/console I/O (md5.txt)
+                        MD5_Update(md5_size, mandel_buf[prev]);
                     }
                     else if (tid == 1)
                     {
-                        MD5_Update(md5_size, mandel_buf[prev]);
+                        yuvDisplay(0, yuv_buf[prev], yuv_buf[prev] + u_off, yuv_buf[prev] + v_off);
                     }
 
-                    // available cores
+                    // All available cores pull 4-row chunks for curr
                     if (valid)
                     {
                         fillMandelbrot(mandel_buf[curr], yuv_buf[curr], x_coords,
@@ -185,7 +186,7 @@ int main(int argc, char *argv[])
                     curr = 1 - curr;
                 }
 
-                //3. MD5 + Display for last frame
+                // 3. EPILOGUE: MD5 + Display for the last frame of the segment
                 if (nthreads == 1)
                 {
                     MD5_Update(md5_size, mandel_buf[prev]);
@@ -193,11 +194,11 @@ int main(int argc, char *argv[])
                 }
                 else if (tid == 0)
                 {
-                    yuvDisplay(0, yuv_buf[prev], yuv_buf[prev] + u_off, yuv_buf[prev] + v_off);
+                    MD5_Update(md5_size, mandel_buf[prev]);
                 }
                 else if (tid == 1)
                 {
-                    MD5_Update(md5_size, mandel_buf[prev]);
+                    yuvDisplay(0, yuv_buf[prev], yuv_buf[prev] + u_off, yuv_buf[prev] + v_off);
                 }
             }
         } // implicit Join barrier
