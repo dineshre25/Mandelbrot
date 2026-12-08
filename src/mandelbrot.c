@@ -8,7 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
-#include <omp.h>
+#include <ti/runtime/openmp/omp.h>
 
 #include "mandelbrot.h"
 
