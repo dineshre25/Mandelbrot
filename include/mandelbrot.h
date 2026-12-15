@@ -20,7 +20,8 @@
  * sequence to diverge, up to a maximum number of iterations. As soon as the magnitude of z
  * exceeds 2, the sequence is considered to diverge.
  *
- * @param c The complex number to test.
+ * @param x Real part of the complex number c to test.
+ * @param y Imaginary part of the complex number c to test.
  * @param max_iter The maximum number of iterations to perform.
  * @return The number of iterations before the sequence diverges, or max_iter if it doesn't diverge.
  */
@@ -28,7 +29,12 @@ __attribute__((no_instrument_function))
 unsigned int mandelbrot(double x, double y, unsigned int max_iter);
 
 /**
- * @brief 
+ * @brief Precomputes the YUV color lookup table for [0..max_iter].
+ *
+ * Must be called once at startup before mandelbrotToYUV to avoid
+ * per-pixel sqrt and floating-point interpolation during rendering.
+ *
+ * @param max_iter Maximum number of iterations used for color mapping.
  */
 void initMandelbrotLUT(unsigned int max_iter);
 
@@ -36,13 +42,12 @@ void initMandelbrotLUT(unsigned int max_iter);
 
 
 /**
- * @brief Fills an array with the Mandelbrot set values for a given region of the complex plane.
+ * @brief Fills a pre-allocated array with the Mandelbrot set values for a given region of the complex plane.
  *
- * This function computes the Mandelbrot set values for each point in a rectangular region
- * of the complex plane and stores them in an array. The region is defined by its boundaries
- * in the real and imaginary axes. The array is dynamically allocated and should be freed by
- * the caller when no longer needed.
+ * Computes the Mandelbrot iteration count for each point in a rectangular region
+ * of the complex plane and writes the results into the caller-provided buffer.
  *
+ * @param mandelbrot_set Pre-allocated output buffer of size width * height.
  * @param width The width of the array to fill.
  * @param height The height of the array to fill.
  * @param x_min The minimum value of the real axis.
@@ -75,6 +80,7 @@ extern const unsigned char *YUV_MAX_COLOR;
  * Interpolation is performed between the minimum and maximum YUV colors based on the iteration count for each point in the Mandelbrot set.
  *
  * @param mandelbrot_set A pointer to the array containing the Mandelbrot set values.
+ * @param yuv_image Pre-allocated output YUV420p buffer.
  * @param width The width of the array.
  * @param height The height of the array.
  */

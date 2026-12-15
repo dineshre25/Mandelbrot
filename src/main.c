@@ -23,16 +23,19 @@ int main(int argc, char *argv[])
 {
     // set the number of threads used on OpemMP
     int nb_threads = (argc > 1) ? atoi(argv[1]) : NB_THREADS;
-    omp_set_max_active_levels(2);                               // Autorise le parallélisme imbriqué (niveau 2)
     omp_set_num_threads(nb_threads);
 
-    // initalize YUV values
+    // Allow 2-level nested OpenMP parallelism (outer pipeline + inner fillMandelbrot)
+    omp_set_max_active_levels(2);
+  
+
+    //Precompute the YUV color lookup table once at startup according to nbof iteration
     initMandelbrotLUT(MAX_ITER);
 
     // Initialize display
     yuvDisplayInit(0, DISPLAY_W, DISPLAY_H);
 
-    // Allocate double buffer for the Mandelbrot set array
+    // Allocate memory for double buffer Mandelbrot set array
     unsigned int *mandel_buf[2];
     for (int b = 0; b < 2; b++)
     {
@@ -44,7 +47,7 @@ int main(int argc, char *argv[])
         }
     }
 
-    // Allocate memory for the YUV image
+    // Allocate memory for YUV image
     unsigned char *yuv_image = (unsigned char *)malloc(DISPLAY_H * DISPLAY_W * 3 * sizeof(unsigned char));
     if (yuv_image == NULL)
     {
@@ -72,7 +75,7 @@ int main(int argc, char *argv[])
         int curr = 0;
         int prev = 1;
 
-        // calcul de la frame 0 uniquement dans mandel_buf[0]
+        // calculate frame 0 - mandel_buf[0]
         if (destination->steps > 0 && !stopThreads)
         {
             double xMin = creal(origin->center) - origin->length / 2;
@@ -83,12 +86,12 @@ int main(int argc, char *argv[])
             omp_set_num_threads(nb_threads);
             fillMandelbrot(mandel_buf[curr], DISPLAY_H, DISPLAY_W, xMin, xMax, yMin, yMax, MAX_ITER);
 
-            prev = curr;
-            curr = 1 - curr;
+            prev = 0;
+            curr = 1;
             step = 1;
         }
 
-        // (YUV+Display)(prev) || MD5(prev) || Mandelbrot(curr)
+        // YUV+Display(prev) - MD5(prev) - Mandelbrot(curr)
         for (; step < destination->steps && !stopThreads; step++)
         {
             double ratio = (double)step / (double)destination->steps;
@@ -101,7 +104,7 @@ int main(int argc, char *argv[])
 
             if (nb_threads < 3)
             {
-                // Fallback 
+                //Fallback 
                 omp_set_num_threads(nb_threads);
                 MD5_Update(DISPLAY_H * DISPLAY_W * sizeof(unsigned int), mandel_buf[prev]);
                 mandelbrotToYUV(mandel_buf[prev], yuv_image, DISPLAY_H, DISPLAY_W);
@@ -116,35 +119,36 @@ int main(int argc, char *argv[])
 
                     if (tid == 0)
                     {
-                        // Thread principal : YUV  + Display SDL2
+                        // Main thread : YUV calculation + Display
                         omp_set_num_threads(1);
                         mandelbrotToYUV(mandel_buf[prev], yuv_image, DISPLAY_H, DISPLAY_W);
                         yuvDisplay(0, yuv_image, yuv_image + DISPLAY_H * DISPLAY_W, yuv_image + (unsigned int)(1.5 * DISPLAY_H * DISPLAY_W));
                     }
                     else if (tid == 1)
                     {
-                        // Thread 1 : MD5 sur mandel_buf[prev]
+                        // Thread 1 : MD5 on mandel_buf[prev]
                         MD5_Update(DISPLAY_H * DISPLAY_W * sizeof(unsigned int), mandel_buf[prev]);
                     }
                     else if (tid == 2)
                     {
-                        // Thread 2 : fillMandelbrot sur mandel_buf[curr] avec les (nb_threads - 2) threads restants
+                        // Thread 2 : fillMandelbrot on mandel_buf[curr] with (nb_threads - 2) remaining threads
                         omp_set_num_threads(nb_threads - 2);
                         fillMandelbrot(mandel_buf[curr], DISPLAY_H, DISPLAY_W, xMin, xMax, yMin, yMax, MAX_ITER);
                     }
                 }
-                // Barrière implicite ici : les 3 branches ont fini
+                //implicit barrier
             }
 
             prev = curr;
             curr = 1 - curr;
         }
 
-        // MD5 + YUV + Display de la dernière frame du segment (mandel_buf[prev])
+        // MD5 + YUV + Display for the last frame - mandel_buf[prev]
         if (step > 0)
         {
             if (nb_threads == 1)
             {
+                //falback
                 MD5_Update(DISPLAY_H * DISPLAY_W * sizeof(unsigned int), mandel_buf[prev]);
                 mandelbrotToYUV(mandel_buf[prev], yuv_image, DISPLAY_H, DISPLAY_W);
                 yuvDisplay(0, yuv_image, yuv_image + DISPLAY_H * DISPLAY_W, yuv_image + (unsigned int)(1.5 * DISPLAY_H * DISPLAY_W));
@@ -169,7 +173,7 @@ int main(int argc, char *argv[])
             }
         }
 
-        // Restaure nb_threads sur le thread principal pour le segment suivant
+        // Restaure nb_threads on the main thread
         omp_set_num_threads(nb_threads);
 
         // Display clock

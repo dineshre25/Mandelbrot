@@ -32,7 +32,7 @@ TrajectoryPoint trajectory[] = {
     {-1.00 + 0.3 * I, 0.25, 100}};
 
 /**
- * @brief
+ * @brief Precomputed Y, U, and V color lookup tables 
  */
 static unsigned char lut_y[MAX_ITER + 1];
 static unsigned char lut_u[MAX_ITER + 1];
@@ -94,6 +94,7 @@ void fillMandelbrot(unsigned int *mandelbrot_set, unsigned int width, unsigned i
 
     double x_coords[width];
 
+    // Precompute x once per frame (shared read-only across OpenMP threads)
     //#pragma omp parallel for schedule(guided, 2)
     for (unsigned int i = 0; i < width; i++)
     {
@@ -111,7 +112,6 @@ void fillMandelbrot(unsigned int *mandelbrot_set, unsigned int width, unsigned i
         for (unsigned int i = 0; i < width; i++)
         {
             //double x = x_min + (x_max - x_min) * i / (width - 1);
-
             // complex double c = x + y * I;
             mandelbrot_set[j * width + i] = mandelbrot(x_coords[i], y, max_iter);
         }
@@ -135,6 +135,7 @@ void mandelbrotToYUV(unsigned int *mandelbrot_set, unsigned char *yuv_image, uns
         {
             unsigned int u_val = 0;
             unsigned int v_val = 0;
+
             // Process each pixel in the 2x2 block
             // Accumulate U and V values for the 2x2 block
 
