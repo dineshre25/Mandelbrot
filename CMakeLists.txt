@@ -10,6 +10,8 @@ cmake_minimum_required(VERSION 3.8...4.1)
 
 project(mandelbrot)
 
+find_package(OpenMP REQUIRED)
+
 # Profiling option.
 option(ENABLE_PROFILING "Enable profiling with GCC code instrumentation." OFF)
 if(ENABLE_PROFILING AND CMAKE_C_COMPILER_ID STREQUAL "GNU")
@@ -26,15 +28,19 @@ endif()
 # Add definition for relative path into project
 add_definitions( -DPROJECT_ROOT_PATH="${CMAKE_CURRENT_SOURCE_DIR}")
 
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+	set(CMAKE_BUILD_TYPE "Release" CACHE STRING "Build type" FORCE)
+endif()
+
 if(NOT ${CMAKE_GENERATOR} MATCHES "Visual Studio.*")
 	if(CMAKE_BUILD_TYPE STREQUAL "Debug")
 			MESSAGE("Generate Debug project")
 			set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/Debug)
-			set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG} -g -Wall")
+			set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG} -Og -g -Wall")
 	else()
 			MESSAGE("Generate Release project")
 			set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/Release)
-			set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE} -Wall")
+			set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE} -O3 -march=native -funroll-loops -ffp-contract=off -Wall")
 	endif()
 else()
 	set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
@@ -43,7 +49,6 @@ endif()
 # *******************************************
 # **************** Libraries ****************
 # *******************************************
-
 
 set(LIBS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/lib)
 set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_CURRENT_SOURCE_DIR}/lib/cmake_modules/")
@@ -59,6 +64,7 @@ include(${DAT_DIR}/CMakeLists.txt)
 # *******************************************
 # ************ mandelbrot.exe  *************
 # *******************************************
+
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include ${SDL2_INCLUDE_DIR} ${SDL2TTF_INCLUDE_DIR})
 file(
 	GLOB_RECURSE
@@ -70,7 +76,7 @@ file(
 add_executable(mandelbrot ${source_files} ${header_files})
 
 if (WIN32)
-	target_link_libraries(mandelbrot ${SDL2_LIBRARY} ${SDL2TTF_LIBRARY})
+	target_link_libraries(mandelbrot ${SDL2_LIBRARY} ${SDL2TTF_LIBRARY} OpenMP::OpenMP_C -fopenmp)
 else()
-	target_link_libraries(mandelbrot ${SDL2_LIBRARY} ${SDL2TTF_LIBRARY} m)
+	target_link_libraries(mandelbrot ${SDL2_LIBRARY} ${SDL2TTF_LIBRARY} m OpenMP::OpenMP_C)
 endif()
