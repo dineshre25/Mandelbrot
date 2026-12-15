@@ -30,3 +30,20 @@ python -m venv .venv
 ```
 
 Then in VS Code, open `trace_analyzer/profile_vizualizer.ipynb`, click **Select Kernel** (top-right), and choose `.venv`.
+
+### Generate and visualize `trace.out`
+
+1. Enable profiling in `CMakeLists.txt` (`option(ENABLE_PROFILING ... ON)`) or pass `-DENABLE_PROFILING=ON`:
+   ```powershell
+   cmake -B build -S . -DENABLE_PROFILING=ON -DCMAKE_BUILD_TYPE=Release
+   cmake --build build
+   ```
+2. Run `mandelbrot.exe` to generate `trace.out`:
+   ```powershell
+   .\build\Release\mandelbrot.exe
+   ```
+3. In `trace_analyzer/profile_vizualizer.ipynb` (Cell 1), set:
+   ```python
+   trace_file = "../trace.out"  # or "../build/Release/trace.out" if run from build/Release
+   executable = "../build/Release/mandelbrot.exe"
+   ```
